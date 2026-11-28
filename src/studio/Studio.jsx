@@ -848,7 +848,7 @@ export default function Studio() {
   const [pendingRV, setPendingRV] = useState(false); const [rvMsg, setRvMsg] = useState("");
   async function reVoice() {
     if (busy) return;
-    if (!subActive) { setErr("Re-voicing uses the engine. Subscribe to use it."); return; }
+    // TEMP BYPASS (Nov 28 2026): subscription check removed for Re-voice so the owner can finish Santa's List. TO FIX LATER: restore `if (!subActive) { setErr("Re-voicing uses the engine. Subscribe to use it."); return; }` or point at the right engine.
     if (!narr.trim()) { if (onePrompt.trim() && splitPrompt()) { setPendingRV(true); return; } setErr("Paste your prompt in the box first, so I have the spoken lines."); return; }
     if (!charRecs.length) { setErr("Add your voice files first (Footage & voices), named Doxy, Lily and Ethan."); return; }
     setErr(""); setBusy(true); setRvMsg("Making your voices…");
