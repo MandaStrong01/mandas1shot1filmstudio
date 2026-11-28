@@ -126,6 +126,28 @@ const DBN = "mfs_db";
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open(DBN, 1); r.onupgradeneeded = e => e.target.result.createObjectStore("f", { keyPath: "id" }); r.onsuccess = e => res(e.target.result); r.onerror = rej; });
 async function dbPut(id, blob, meta) { try { const db = await idb(); const tx = db.transaction("f", "readwrite"); tx.objectStore("f").put({ id, blob, meta: meta || {} }); await new Promise(r => { tx.oncomplete = r; tx.onerror = r; }); } catch (e) { } }
 async function dbAll() { try { const db = await idb(); return await new Promise(res => { const q = db.transaction("f").objectStore("f").getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); }); } catch (e) { return []; } }
+// Rebuilds the shot texts from the saved plan, so a scene that never got made keeps its own place and words.
+function shotsFromPlan(plan) {
+  if (!plan || !Array.isArray(plan.scenes) || !Array.isArray(plan.first) || !plan.scenes.length || plan.first.length !== plan.scenes.length) return [];
+  const n = Number(plan.nShots) || plan.scenes.length, out = [];
+  for (let j = 0; j < n; j++) {
+    let q = 0; for (let k = 0; k < plan.first.length; k++) if (plan.first[k] <= j) q = k;
+    const k2 = j - plan.first[q], tx = String(plan.scenes[q] || "");
+    out.push(k2 > 0 ? tx + "\nThe same scene, a different shot: " + ANGLES[(k2 - 1) % ANGLES.length] + ". Same characters, same place, same look as the shot before. Continue the story of this scene." : tx);
+  }
+  return out;
+}
+// Brings a film's scenes back IN THEIR OWN PLACES. A scene that was never made stays an empty "waiting" slot (it is not dropped, so nothing slides up).
+async function restoreRows(all, pid) {
+  const pre = pid + "_scene_";
+  const sc = all.filter(x => String(x.id).startsWith(pre) && x.blob);
+  if (!sc.length) return [];
+  let texts = [];
+  try { const sp = all.find(x => x.id === pid + "_sync" && x.blob); if (sp) texts = shotsFromPlan(JSON.parse(await sp.blob.text())); } catch (e) { }
+  const byI = {}; sc.forEach((x, k) => { const i = x.meta && Number.isInteger(x.meta.i) ? x.meta.i : k; byI[i] = x; });
+  const len = Math.max(texts.length, ...Object.keys(byI).map(k => Number(k) + 1));
+  return Array.from({ length: len }, (_, i) => { const x = byI[i]; return x ? { text: (x.meta && x.meta.text) || texts[i] || "", status: "done", blob: x.blob, url: URL.createObjectURL(x.blob), source: x.meta && x.meta.source } : { text: texts[i] || "", status: "waiting" }; });
+}
 async function dbClear(prefix) { try { const all = await dbAll(); const db = await idb(); const tx = db.transaction("f", "readwrite"); for (const x of all) if (String(x.id).startsWith(prefix)) tx.objectStore("f").delete(x.id); await new Promise(r => { tx.oncomplete = r; tx.onerror = r; }); } catch (e) { } }
 // Logging out clears this device: scripts, narration, uploaded media and settings
 // are not left behind for the next person using the same browser.
@@ -562,10 +584,9 @@ export default function Studio() {
       const best = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
       // After "Start a new film" the page stays blank; every earlier film waits under MY PROJECTS.
       if (!load("fresh", false) && best && best !== projectId.current && (counts[best] || 0) > (counts[projectId.current] || 0)) { projectId.current = best; save("pid", best); }
-      const pre = projectId.current + "_scene_";
-      const sc = all.filter(x => String(x.id).startsWith(pre) && x.blob).sort((a, b) => a.meta.i - b.meta.i);
-      if (!sc.length) return;
-      setScenes(sc.map(x => ({ text: x.meta.text || "", status: "done", blob: x.blob, url: URL.createObjectURL(x.blob), source: x.meta.source })));
+      const rows = await restoreRows(all, projectId.current);
+      if (!rows.length) return;
+      setScenes(rows);
       const n = all.find(x => x.id === projectId.current + "_narr"); if (n) { setNarrUrl(URL.createObjectURL(n.blob)); setNarrText(n.meta.text || ""); setNarrSecs(n.meta.secs || 0); }
       const m = all.find(x => x.id === projectId.current + "_music"); if (m) setMusicUrl(URL.createObjectURL(m.blob));
       setDone(true); setStage("Your last film was brought back.");
@@ -846,6 +867,31 @@ export default function Studio() {
   useEffect(() => { if (autoMake && narr && !busy) { setAutoMake(false); makeMovie(); } }, [autoMake, narr, script]);
   // RE-VOICE MY FILM: makes only the voices again, with your uploaded voices, and puts them on the film you already made. No video is re-made.
   const [pendingRV, setPendingRV] = useState(false); const [rvMsg, setRvMsg] = useState("");
+  // CARRY ON: makes ONLY the scenes that are missing (a render that stopped early), keeps every scene already made, then joins the film.
+  async function carryOn() {
+    if (busy) return;
+    const miss = scenes.map((x, i) => (x.url ? -1 : i)).filter(i => i >= 0);
+    if (!miss.length) { setErr("Nothing is missing. All " + scenes.length + " scenes are made."); return; }
+    setErr(""); setBusy(true); setDone(false);
+    noCredit.current = false; reuseN.current = 0; lastClipRef.current = null; engineFails.current = 0; engineOff.current = false;
+    let stillMissing = 0;
+    try {
+      setStage("Carrying on: " + miss.length + " of " + scenes.length + " scenes are missing. Scenes already made are kept.");
+      try { await planScenes(scenes.map(x => String(x.text || ""))); } catch (e) { }
+      const failed = []; let k = 0;
+      for (const i of miss) {
+        setStage("MandaStrong Engine — making scene " + (i + 1) + " of " + scenes.length + " (" + (++k) + " of " + miss.length + " missing)…");
+        const b = await makeScene(i, scenes[i].text, { length: scenes.length }); if (!b) failed.push(i);
+        setPct(Math.round(k / miss.length * 100));
+      }
+      for (const i of failed) { setStage("Trying scene " + (i + 1) + " again…"); const b2 = await makeScene(i, scenes[i].text, { length: scenes.length }); if (!b2) stillMissing++; }
+      setPct(100);
+      if (stillMissing) setErr(stillMissing + " scene" + (stillMissing > 1 ? "s" : "") + " could not be made. Press Carry on again to try them.");
+      else { setStage("All scenes made. Joining them into one film — keep this tab open."); autoJoin.current = true; }
+      setDone(true);
+    } catch (e) { setErr("Carry on stopped: " + safeMsg(e)); setDone(scenes.some(x => x.url)); }
+    setBusy(false);
+  }
   async function reVoice() {
     if (busy) return;
     // TEMP BYPASS (Nov 28 2026): subscription check removed for Re-voice so the owner can finish Santa's List. TO FIX LATER: restore `if (!subActive) { setErr("Re-voicing uses the engine. Subscribe to use it."); return; }` or point at the right engine.
@@ -1145,10 +1191,10 @@ export default function Studio() {
   useEffect(() => { loadProjects(); }, [done, busy]);
   const openProject = async (pid) => {
     if (busy) { setErr("Wait for the film in progress, or stop it first."); return; }
-    const all = await dbAll(); const pre = pid + "_scene_";
-    const sc = all.filter(x => String(x.id).startsWith(pre) && x.blob).sort((a, b) => (a.meta.i || 0) - (b.meta.i || 0));
+    const all = await dbAll();
+    const rows = await restoreRows(all, pid); const sc = rows.filter(r => r.url);
     projectId.current = pid; save("pid", pid); save("fresh", false);
-    setScenes(sc.map(x => ({ text: x.meta.text || "", status: "done", blob: x.blob, url: URL.createObjectURL(x.blob), source: x.meta.source })));
+    setScenes(rows);
     const n = all.find(x => x.id === pid + "_narr"); if (n) { setNarrUrl(URL.createObjectURL(n.blob)); setNarrText(n.meta.text || ""); setNarrSecs(n.meta.secs || 0); } else { setNarrUrl(""); setNarrText(""); setNarrSecs(0); }
     const m = all.find(x => x.id === pid + "_music"); setMusicUrl(m ? URL.createObjectURL(m.blob) : "");
     const mt = all.find(x => x.id === pid + "_meta" && x.blob);
@@ -1456,6 +1502,7 @@ export default function Studio() {
           {simple && <button onClick={() => setShowFiles(v => !v)}>{showFiles ? "Hide footage & voices" : "Footage & voices" + ((photos.length + clips.length + charRecs.length) ? " (" + (photos.length + clips.length + charRecs.length) + ")" : "")}</button>}
           <button className="b" style={{ display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); setAddMsg(n ? "Split into the boxes below. " + n + " spoken lines." : "No [NAME] lines found. Put each spoken line as [NAME] line."); }}>SPLIT INTO THE BOXES ONLY</button>
           {simple ? <button onClick={() => setShowGuide(v => !v)}>{showGuide ? "Close prompt guide" : "Prompt guide"}</button> : <button className="b s" onClick={() => setShowGuide(v => !v)}>{showGuide ? "CLOSE PROMPT GUIDE" : "PROMPT GUIDE"}</button>}
+          {(!busy && !designing && scenes.length > 0 && scenes.some(x => !x.url)) && (simple ? <button onClick={carryOn}>Carry on: make the missing scenes</button> : <button className="b s" onClick={carryOn}>CARRY ON: MAKE THE MISSING SCENES</button>)}
           {(!busy && !designing) && (simple ? <button onClick={reVoice}>Re-voice my film</button> : <button className="b s" onClick={reVoice}>RE-VOICE MY FILM</button>)}
           {(!busy && !designing) && (simple ? <button onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>Lip sync test</button> : <button className="b" onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>LIP SYNC TEST</button>)}
         </div>
