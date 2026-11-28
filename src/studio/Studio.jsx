@@ -439,8 +439,8 @@ export default function Studio() {
   // A copy is reused for up to 5 days, then made fresh.
   const cloneOf = async (r) => {
     const key = (r.name || "") + ":" + (r.blob ? r.blob.size : 0), now = Date.now(), fresh = 5 * 86400000;
-    const hit = CLONE_CACHE.get(key); if (hit && now - hit.at < fresh) { r.cloneId = hit.id; r.cloneAt = hit.at; return hit.id; }
-    if (r.cloneId && r.cloneAt && now - r.cloneAt < fresh) { CLONE_CACHE.set(key, { id: r.cloneId, at: r.cloneAt }); return r.cloneId; }
+    const hit = CLONE_CACHE.get(key); if (hit && /^mh_/.test(hit.id) && now - hit.at < fresh) { r.cloneId = hit.id; r.cloneAt = hit.at; return hit.id; }
+    if (r.cloneId && /^mh_/.test(r.cloneId) && r.cloneAt && now - r.cloneAt < fresh) { CLONE_CACHE.set(key, { id: r.cloneId, at: r.cloneAt }); return r.cloneId; }
     try { const uri = await readAsDataURL(r.blob.slice(0, 1500000, r.blob.type || "audio/mpeg")); const vid = await engineCloneVoice(uri); if (vid) { r.cloneId = vid; r.cloneAt = now; CLONE_CACHE.set(key, { id: vid, at: now }); dbPut(r.dbId, r.blob, { name: r.name, cloneId: vid, cloneAt: now }); return vid; } } catch (e) { }
     return "";
   };

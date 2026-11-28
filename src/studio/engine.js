@@ -241,7 +241,7 @@ async function engineSpeakOnce(text,meta){
     const em=d&&d.error?JSON.stringify(d.error):"";
     if(!url&&(res.status===429||/429|throttl|rate.?limit|too many/i.test(em))){const m=em.match(/retry_after\W+(\d+)/i);return {throttled:true,wait:m?Number(m[1]):10};}
     if(d&&d.id){
-      for(let i=0;i<40;i++){
+      for(let i=0;i<120;i++){
         await new Promise(r=>setTimeout(r,1500));
         const p=await fetch(VOICE_URL,{method:"POST",headers:await engineAuthHeaders(),body:JSON.stringify({id:d.id})});
         const pd=await p.json();
