@@ -595,6 +595,7 @@ export default function Studio() {
 
   const voiceMeta = (id) => { const v = VOICE_CHARACTERS.find(x => x.id === id) || VOICE_CHARACTERS.find(x => x.id === "james"); return { voice: v.engineVoice || v.id, gender: v.gender || "", origin: v.origin || "", speed: Number(speed) || 1 }; };
 
+  const goProjects = () => { const e = document.getElementById("mfs-projects"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); };
   // LIP SYNC TEST: one of YOUR clips and one of Lily's lines, sent once. About 300 credits. Nothing else in the film changes.
   const lipTest = async () => {
     const c = clips[0];
@@ -626,7 +627,7 @@ export default function Studio() {
     let t = text; if (lang && lang !== "English") t = await translateText(text, lang);
     const cast = msParseCast(t); let parts = []; let lostLines = 0; const segs = [];
     if ((charVoices || charRecs.length) && cast.speakers.length >= 2) {
-      const cmap = msCastVoices(cast.speakers, narrator, t);
+      const cmap = msCastVoices(cast.speakers, narrator, t + "\n" + String(script || ""));
       const umap = charVoiceMap(cast.speakers); const uid = {}; const bmap = builtinFor(cast.speakers); for (const k of Object.keys(bmap)) delete umap[k];
       // Nobody has to say who uses which voice: any character without a voice yet gets one of YOUR uploaded voices automatically (unused voices first).
       if (charRecs.length) { const usedR = new Set(Object.values(umap)); let rr = 0; for (const sp of cast.speakers) { if (umap[sp.key] || bmap[sp.key]) continue; const free_ = charRecs.filter(r => !usedR.has(r)); const pick = free_.length ? free_[0] : charRecs[rr++ % charRecs.length]; umap[sp.key] = pick; usedR.add(pick); } }
@@ -918,7 +919,7 @@ export default function Studio() {
   async function designFromIdea() {
     const idea = fixEnc(String(onePrompt || "")).trim();
     if (!idea) { setAddMsg("Type your idea in the box first."); return; }
-    setDesigning(true); setErr(""); setAddMsg(""); setPct(2); setStage("Designing your film from your idea…");
+    setDesigning(true); setErr(""); setAddMsg(""); setPct(2); setStage("Developing your film from your idea…");
     const ask = async (prompt, max) => {
       for (let t = 0; t < 2; t++) {
         try {
@@ -936,13 +937,27 @@ export default function Studio() {
       mins = (mh || mm) ? mins : minutes; mins = Math.max(1, Math.min(180, mins));
       const N = Math.max(4, Math.min(180, Math.round(mins * (mins <= 10 ? 2 : 1)))); // same rule as the scene counter: one scene a minute (two a minute up to 10 min)
       const animated = animKind || /\b(animated|animation|pixar|cartoon)\b/i.test(idea);
-      const raw = await ask('You are a film writer and director. The idea: """' + idea + '"""\nDesign a ' + mins + '-minute ' + (animated ? "animated " : "") + 'film. Return ONLY JSON, no other text: {"title":"","premise":"2 sentences","look":"2 sentences on colours, light, style","setting":"time of year, weather, places","characters":[{"name":"UPPERCASE NAME","who":"age, sex, personality, what they look like"}],"scenes":[{"title":"","summary":"one short sentence"}]}. Use EXACTLY ' + N + ' scenes in story order with a clear beginning, middle and end. Use at most 8 characters. Names are UPPERCASE letters only. Keep it warm and family friendly unless the idea says otherwise. If the story involves children, make them older (around 10 to 14 years old), not toddlers or babies. If it is a Christmas story, include Santa reading his list — the Book of Names — on Christmas Eve winter night.' + (brief ? " PRODUCTION BRIEF (follow it): " + brief + "." : ""), 8000);
+      const raw = await ask('You are a film writer and director. The idea: """' + idea + '"""\nDesign a ' + mins + '-minute ' + (animated ? "animated " : "") + 'film. Return ONLY JSON, no other text: {"title":"","premise":"2 sentences","look":"2 sentences on colours, light, style","setting":"time of year, weather, places","settings":{"genre":"one of: ' + GENRES.join(" / ") + '","audience":"one of: ' + AUDIENCES.join(" / ") + '","animation":"one of: ' + TOONS.join(" / ") + ' (empty if the film is not animated)","camera":"one of: ' + CAMERAS.join(" / ") + '","pace":"one of: ' + PACES.join(" / ") + '","place":"time and place in a few words","grade":"one of: ' + GRADES.map(g => g.id).join(" / ") + '","mood":"one of: ' + MOODS.map(m => m.id).join(" / ") + '","music":"one of: ' + MUSIC_GENRES.join(" / ") + '","tempo":"one of: ' + TEMPOS.join(" / ") + '","ratio":"16:9 or 9:16 or 1:1 or 21:9, empty unless the idea names one"},"characters":[{"name":"UPPERCASE NAME","age":"a number","sex":"female or male","who":"personality and what they look like","voice":"the uploaded voice name that fits this character, or empty"}],"scenes":[{"title":"","summary":"one short sentence"}]}. Use EXACTLY ' + N + ' scenes in story order with a clear beginning, middle and end. Use at most 8 characters. Names are UPPERCASE letters only. Keep it warm and family friendly unless the idea says otherwise. If the story involves children, make them older (around 10 to 14 years old), not toddlers or babies. If it is a Christmas story, include Santa reading his list — the Book of Names — on Christmas Eve winter night.' + (charRecs.length ? " UPLOADED VOICES (use these names in each character's voice field, match them to the character's sex and age, and give every uploaded voice at least one character): " + charRecs.map(r => r.name).join(", ") + "." : "") + (photos.length ? " UPLOADED PICTURES (these are the film's characters and places, so use them and keep each one looking like its picture): " + photos.slice(0, 40).map(p => String(p.name || "").replace(/\.[a-z0-9]+$/i, "").replace(/^\d+[_\- ]*/, "").replace(/[_]+/g, " ")).filter(Boolean).join(", ") + "." : "") + (brief ? " PRODUCTION BRIEF (follow it): " + brief + "." : ""), 8000);
       const o = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1).replace(/```json|```/g, ""));
-      const chars = (o.characters || []).map(c => ({ name: String(c.name || "").toUpperCase().replace(/[^A-Z .'&-]/g, "").trim(), who: String(c.who || "") })).filter(c => c.name);
+      const chars = (o.characters || []).map(c => ({ name: String(c.name || "").toUpperCase().replace(/[^A-Z .'&-]/g, "").trim(), who: String(c.who || ""), voice: String(c.voice || ""), age: Math.round(Number(c.age) || 0), sex: /^f/i.test(String(c.sex || "")) ? "f" : /^m/i.test(String(c.sex || "")) ? "m" : "" })).filter(c => c.name);
       const scs = (o.scenes || []).slice(0, N);
       if (!scs.length || !chars.length) throw new Error("The outline came back empty. Press Make again.");
       const names = chars.map(c => c.name).join(", ");
       charLockRef.current = chars.map(c => c.name + ": " + c.who).join("; ").slice(0, 800);
+      // The settings fill themselves from the idea: the Advanced options are chosen by the writer, from the same lists you see there.
+      { const S = o.settings || {}; const pk = (items, v) => { const x = String(v || "").toLowerCase().replace(/[^a-z0-9]/g, ""); if (!x) return ""; return items.find(i => String(i).toLowerCase().replace(/[^a-z0-9]/g, "") === x) || ""; }; let v;
+        if ((v = pk(GENRES, S.genre))) setGenre(v);
+        if ((v = pk(AUDIENCES, S.audience))) setAudience(v);
+        if (animated && (v = pk(TOONS, S.animation))) setToon(v);
+        if ((v = pk(CAMERAS, S.camera))) setCamera(v);
+        if ((v = pk(PACES, S.pace))) setPace(v);
+        if (S.place && String(S.place).trim()) setPlace(String(S.place).trim().slice(0, 140));
+        { const g = GRADES.find(g => g.id === String(S.grade || "").toLowerCase().trim()); if (g) setGrade(g.id); }
+        { const md = MOODS.find(md => md.id === String(S.mood || "").toLowerCase().trim()); if (md) setMood(md.id); }
+        if ((v = pk(MUSIC_GENRES, S.music))) setMGenre(v);
+        if ((v = pk(TEMPOS, S.tempo))) setTempo(v);
+        { const r = String(S.ratio || "").replace(/\s/g, ""); if (RATIOS[r]) setRatio(r); }
+      }
       const out = new Array(scs.length); let done = 0, next = 0;
       const worker = async () => {
         while (next < scs.length) {
@@ -958,7 +973,7 @@ export default function Studio() {
           }
           const vis = (txt.split(/\r?\n/).find(l => /^VISUAL:/i.test(l.trim())) || "").replace(/^VISUAL:\s*/i, "").trim() || scs[i].summary;
           out[i] = { vis, lines };
-          done++; setStage("Writing your film: scene " + done + " of " + scs.length + "…"); setPct(2 + Math.round(4 * done / scs.length));
+          done++; setStage("Writing scene " + done + " of " + scs.length + "…"); setPct(2 + Math.round(4 * done / scs.length));
         }
       };
       await Promise.all([worker(), worker(), worker()]);
@@ -973,8 +988,8 @@ export default function Studio() {
         "SCRIPT. Use the spoken lines exactly as written. A name in square brackets, like [" + chars[0].name + "], is that character speaking.", "",
         "LOOK. " + (o.look || "") + " Keep every character looking the same from start to finish.", "",
         "SETTING. " + (o.setting || ""), "",
-        "WHO THEY ARE.", ...chars.map(c => c.name + ": " + c.who), "",
-        "VOICES. Use my uploaded character voices where I added them. Otherwise give each character a separate voice that fits their name, age and sex. Each character keeps the same voice for the whole film.", "",
+        "WHO THEY ARE.", ...chars.flatMap(c => [c.age && c.sex ? c.name + " (" + c.age + ") - " + (c.sex === "f" ? (c.age <= 15 ? "girl" : "woman") : (c.age <= 15 ? "boy" : "man")) + "." : "", c.name + ": " + c.who].filter(Boolean)), "",
+        "VOICES. Use my uploaded character voices where I added them. Otherwise give each character a separate voice that fits their name, age and sex. Each character keeps the same voice for the whole film.", ...charRecs.map(r => { const mine = chars.filter(c => c.voice.toLowerCase().trim() === String(r.name).toLowerCase().trim()).map(c => c.name); return mine.length ? String(r.name).toUpperCase() + "'S VOICE: " + mine.join(", ") : ""; }).filter(Boolean), "",
         "FOOTAGE ORDER. 1. Use my uploaded images and clips first, in script order. 2. Use the audio already in my clips. 3. Stretch each clip to fill its scene. 4. Then stock footage. 5. Generate new clips only as a last resort, matching my look. Never show the same clip twice in a row.", "",
         "SOUND. Music under the voices that fits each scene. Room tone and ambient sound for every place. Footsteps, doors, weather and crowd sounds wherever the scene shows them. No silence.", "",
         "TIMING. Every scene fills its share of " + mins + ":00. No black frames. Fade out at the end.", "",
@@ -983,7 +998,20 @@ export default function Studio() {
       setTitle(title); setMinutes(mins); if (animated) { setKind("Animation"); setStyle("Animated"); } else setKind("Movie");
       setCharVoices(true); setVoiceMode("engine"); if (musicMode === "off") setMusicMode("library");
       setNarr(sp.join("\n")); setScript(dir);
-      setDesigning(false); setStage("Your film is written: " + scs.length + " scenes, " + sp.length + " spoken lines. Making it now…");
+      // No pictures of your own? The engine makes one picture per character from the prompt, so every scene starts from the same faces.
+      if (!photos.length && !clips.length) {
+        const made = [];
+        for (let k = 0; k < Math.min(8, chars.length); k++) {
+          setStage("Casting: " + chars[k].name + " (" + (k + 1) + " of " + Math.min(8, chars.length) + ")…");
+          try {
+            const u = await seRun({ kind: "image", aspect_ratio: "1:1", tool: animated ? "animated-characters-generator" : "general", prompt: (animated ? "Pixar-style 3D animated character, soft rounded face, " : "photorealistic portrait, ") + chars[k].who + ". " + (o.look || "") + " Full body, plain soft background, one character only, facing the camera." }, 4);
+            const b = await toBlob(u); const d = await readAsDataURL(b);
+            if (d) made.push({ name: chars[k].name + ".png", dataUrl: await shrinkPhoto(d, 1280) });
+          } catch (e) { if (e && e.nocredit) { noCredit.current = true; break; } }
+        }
+        if (made.length) setPhotos(p => [...p, ...made]);
+      }
+      setDesigning(false); setStage("Script complete: " + scs.length + " scenes, " + sp.length + " lines of dialogue. Production is starting…");
       setAutoMake(true);
     } catch (e) {
       setDesigning(false); setErr(safeMsg(e)); setStage("");
@@ -1490,7 +1518,7 @@ export default function Studio() {
           <p>Describe your film. The engine makes it.</p>
         </div>}
         {!simple && <div className="lab">ONE PROMPT — PUT EVERYTHING IN ONE BOX</div>}
-        <textarea className="ta op" value={onePrompt} onChange={e => setOnePrompt(fixEnc(e.target.value))} placeholder={simple ? "Paste your prompt, script and voices here.\n\nPROMPT: describe your film: story, look, camera, light, weather, sound, length and clip length (e.g. 60 min, 60 seconds per clip).\nSCRIPT: every spoken line with the speaker in [BRACKETS].\nVOICES: who uses which voice, e.g. DOXY'S VOICE: Santa, Max.\n\nThe settings fill themselves in from your words." : "Title: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nEverything else (directions, description, voices) goes on its own lines."} />
+        <textarea className="ta op" value={onePrompt} onChange={e => setOnePrompt(fixEnc(e.target.value))} placeholder={simple ? "Enter your idea, then press MAKE MY MOVIE. A few sentences is enough. The script, settings, cast and voices are created from your idea. Your own pictures, clips and voices are optional and can be added afterwards.\n\nOr enter a full prompt, script and voices:\n\nPROMPT: describe your film: story, look, camera, light, weather, sound, length and clip length (e.g. 60 min, 60 seconds per clip).\nSCRIPT: every spoken line with the speaker in [BRACKETS].\nVOICES: who uses which voice, e.g. DOXY'S VOICE: Santa, Max.\n\nThe settings fill themselves in from your words." : "Title: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nEverything else (directions, description, voices) goes on its own lines."} />
         <button className="go" style={{ marginTop: 10, display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); }}>SPLIT AND MAKE MY MOVIE</button>
         {simple && <div className="len">
           <div className="lenTop"><span>FILM LENGTH</span><b>{minutes >= 60 ? Math.floor(minutes / 60) + " hr" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min"}</b></div>
@@ -1505,6 +1533,7 @@ export default function Studio() {
           {(!busy && !designing && scenes.length > 0 && scenes.some(x => !x.url)) && (simple ? <button onClick={carryOn}>Carry on: make the missing scenes</button> : <button className="b s" onClick={carryOn}>CARRY ON: MAKE THE MISSING SCENES</button>)}
           {(!busy && !designing) && (simple ? <button onClick={reVoice}>Re-voice my film</button> : <button className="b s" onClick={reVoice}>RE-VOICE MY FILM</button>)}
           {(!busy && !designing) && (simple ? <button onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>Lip sync test</button> : <button className="b" onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>LIP SYNC TEST</button>)}
+          {(!busy && !designing) && (simple ? <button onClick={goProjects}>My Projects</button> : <button className="b s" onClick={goProjects}>MY PROJECTS</button>)}
         </div>
         {rvMsg && <div className="msg" style={{ marginTop: 6 }}>{rvMsg}</div>}
         {lsTest && lsTest.msg && <div className="msg" style={{ marginTop: 6 }}>{lsTest.msg}</div>}
@@ -1680,6 +1709,7 @@ export default function Studio() {
 
         <div style={{ display: simple && !(busy || done || scenes.length > 0 || exp.files.length > 0) ? "none" : undefined }}>
         <div className="lab">{simple ? "YOUR FILM" : "12 · PREVIEW"}</div>
+        {exp.files.length > 0 && !exp.busy && exp.files[0].url && <div style={{ marginBottom: 14 }}><div className="lab">FINISHED FILM · ONE FILE, PLAYS FROM START TO END</div><video key={exp.files[0].url} controls playsInline preload="metadata" src={exp.files[0].url} style={{ width: "100%", maxHeight: 640, background: "#000", borderRadius: 3 }} /><div className="msg">This is the joined film you will download. The scene preview below is only a check while the film is being made.</div></div>}
         <div className="out">
           <div>
             <div ref={wrapRef} className="pv" style={{ aspectRatio: (RATIOS[ratio] || [16, 9]).join("/"), maxHeight: ratio === "9:16" ? 620 : undefined, margin: ratio === "9:16" ? "0 auto" : undefined }}>
@@ -1717,7 +1747,7 @@ export default function Studio() {
         {(exp.files.length > 0 || join.urls.length > 0 || (done && !busy && savedFilms.length > 0 && !exp.busy && !join.busy)) && (() => { const f = exp.files[0] || (savedFilms[0] && { blob: savedFilms[0].blob, name: savedFilms[0].name, url: URL.createObjectURL(savedFilms[0].blob) }); const nm = (title && title.trim()) || (f && f.name) || (join.fileName || "My film"); const go = () => { if (exp.files[0]) saveFile(exp.files[0]); else if (join.urls.length > 0) getJoined(); else if (f) saveFile(f); }; return <div style={{ marginTop: 14, padding: 20, borderRadius: "var(--radius)", background: "linear-gradient(135deg,#f3dba3,#E6C98E)", color: "#000", textAlign: "center", boxShadow: "0 4px 32px rgba(230,201,142,.4)" }}><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" }}>Your film is ready</div><div style={{ fontSize: 22, fontWeight: 700, margin: "8px 0 14px", wordBreak: "break-word" }}>{nm}</div><button onClick={go} style={{ width: "100%", padding: "16px 10px", fontSize: 17, fontWeight: 700, border: "none", borderRadius: "var(--radius-s)", background: "#000", color: "#ffd45e", cursor: "pointer", transition: "transform .15s" }}>⬇ PRESS HERE TO SAVE YOUR FILM</button></div>; })()}
         {exp.files.length > 0 && <div className="row" style={{ marginTop: 8 }}>{exp.files.map(f => <button key={f.name} className="b s" onClick={() => saveFile(f)}>⬇ {f.name}</button>)}</div>}
 
-        <div className="tl">
+        <div className="tl" id="mfs-projects">
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)", marginBottom: 6 }}>MY PROJECTS · EVERY FILM IS KEPT · TAP OPEN TO GO BACK</div>
           {projects.length === 0 ? <div className="msg">No projects yet. Every film you make is kept here automatically.</div> :
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{projects.map(p => <div key={p.id} className="row" style={{ alignItems: "center" }}>
