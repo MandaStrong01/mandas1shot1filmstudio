@@ -1474,7 +1474,8 @@ export default function Studio() {
     <div>
       <style>{CSS}</style>
       <style>{`.hero h2{font-weight:300!important;letter-spacing:-.03em!important;font-size:clamp(40px,7.5vw,68px)!important;margin:0!important}.hero p{font-size:14px!important;color:var(--dim)!important;margin:10px auto 0!important;line-height:1.6!important}.hero{margin:30px 0 20px!important}.len{border:0!important;background:none!important;padding:8px 2px 0!important}.mini{padding:14px 0 16px;border-bottom:1px solid var(--line)}.wm{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:300;letter-spacing:-.02em;color:#f3ede2;color:var(--gold-l);margin:0 0 12px}.mr{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;flex-wrap:wrap}.lk{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;opacity:.8;padding:4px 0;transition:opacity .2s,color .2s}.lk:hover{opacity:1;color:var(--gold)}.sub{background:linear-gradient(180deg,#f3dba3,#E6C98E 60%,#c9a45c);color:#000;border:0;border-radius:999px;padding:8px 18px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px rgba(230,201,142,.2);transition:box-shadow .2s,transform .2s}.sub:hover{box-shadow:0 4px 18px rgba(230,201,142,.35);transform:translateY(-1px)}.opts{display:flex;gap:20px;justify-content:center;margin:14px 0 6px}.opts button{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.03em;cursor:pointer;padding:6px 0;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}.opts button:hover{color:var(--gold);border-bottom-color:var(--gold)}.ft{text-align:center;font-size:11px;color:var(--dim);margin-top:40px;opacity:.6;letter-spacing:.04em}@media(max-width:640px){.mfs{padding-left:14px;padding-right:14px;padding-bottom:48px}.mini{align-items:center}.mr{width:100%;justify-content:center;gap:10px;flex-wrap:wrap}.sub{padding:9px 14px}.hero{margin-top:24px!important}.hero h2{font-size:clamp(36px,11vw,54px)!important}.opts{gap:8px 14px}.opts button{font-size:12px}.go{font-size:17px!important;padding:15px!important}.lab{margin-top:22px}}`}</style>
-      <div className="mfs">
+      <style>{`.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:start;margin-top:8px}.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}.bh{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}.lab2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}.box .lab2:first-of-type{margin-top:0}.st{font-size:13px;color:var(--text);line-height:1.5;padding:4px 0}.chp{display:flex;flex-wrap:wrap;gap:8px}.chp span{border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px}.chp b{color:var(--dim);font-weight:500;margin-right:6px}.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cast div{font-size:10px;letter-spacing:.05em;text-align:center;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis}.cast img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin-bottom:4px}.tri .opts{flex-wrap:wrap;gap:8px 14px}`}</style>
+      <div className="mfs" style={simple ? { maxWidth: 1180 } : undefined}>
         {simple && <div>
           <div className="mini">
             <div className="wm">The 1 Shot Film Studio</div>
@@ -1517,6 +1518,9 @@ export default function Studio() {
           <h2>One Prompt. One Film.</h2>
           <p>Describe your film. The engine makes it.</p>
         </div>}
+        <div className={simple ? "tri" : undefined}>
+        <section className={simple ? "box" : undefined}>
+        {simple && <h3 className="bh">Your Idea</h3>}
         {!simple && <div className="lab">ONE PROMPT — PUT EVERYTHING IN ONE BOX</div>}
         <textarea className="ta op" value={onePrompt} onChange={e => setOnePrompt(fixEnc(e.target.value))} placeholder={simple ? "Enter your idea, then press MAKE MY MOVIE. A few sentences is enough. The script, settings, cast and voices are created from your idea. Your own pictures, clips and voices are optional and can be added afterwards.\n\nOr enter a full prompt, script and voices:\n\nPROMPT: describe your film: story, look, camera, light, weather, sound, length and clip length (e.g. 60 min, 60 seconds per clip).\nSCRIPT: every spoken line with the speaker in [BRACKETS].\nVOICES: who uses which voice, e.g. DOXY'S VOICE: Santa, Max.\n\nThe settings fill themselves in from your words." : "Title: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nEverything else (directions, description, voices) goes on its own lines."} />
         <button className="go" style={{ marginTop: 10, display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); }}>SPLIT AND MAKE MY MOVIE</button>
@@ -1551,6 +1555,18 @@ export default function Studio() {
           </div>
         </div>}
         {showGuide && <div className="guide">{"HOW TO WRITE YOUR PROMPT\n\nLine 1:  Title: your film's name\nLine 2:  Length: 60 min\n\nEvery spoken line, in script order, with the speaker in square brackets:\n[NARRATOR] It was Christmas Eve.\n[LILY] Come on! We have to go look!\n\nEverything else goes on its own lines: what the film looks like, the weather, the mood, the music, and which voice plays which character.\n\nExample:\nTitle: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nChristmas Eve night. Snow. Cold and crisp. Warm lights in the windows.\nVOICES: Doxy: Santa. Lily: Lily.\n\nThen add your photos, clips and voice files in box 4."}</div>}
+        {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
+        </section>
+        {simple && <section className="box">
+          <h3 className="bh">Development</h3>
+          <div className="lab2">Writing your film</div>
+          <div className="st">{(designing || busy) && stage ? stage : "Your film is written here once you press MAKE MY MOVIE."}</div>
+          {(designing || busy) && <div className="pb"><i style={{ width: pct + "%" }} /></div>}
+          <div className="lab2">Settings are completed from your idea</div>
+          {(() => { const ch = [["Genre", genre], ["Audience", audience], ["Animation", toon], ["Camera", camera], ["Pace", pace], ["Place", place], ["Music", mGenre], ["Tempo", tempo], ["Length", minutes >= 60 ? Math.floor(minutes / 60) + " hr" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min"]].filter(x => x[1]); return <div className="chp">{ch.map(x => <span key={x[0]}><b>{x[0]}</b>{x[1]}</span>)}</div>; })()}
+          <div className="lab2">Cast created from your idea</div>
+          {photos.length ? <div className="cast">{photos.slice(0, 8).map((q, i) => <div key={i}><img src={q.dataUrl} alt="" />{String(q.name || "").replace(/\.[a-z0-9]+$/i, "").replace(/^\d+[_\- ]*/, "").replace(/_+/g, " ")}</div>)}</div> : <div className="st">Character pictures appear here. Add your own below, or the engine makes them from your idea.</div>}
+        </section>}
 
         <div style={{ display: simple ? "none" : undefined }}>
         <div className="lab">1 · WHAT ARE YOU MAKING?</div>
@@ -1608,6 +1624,14 @@ export default function Studio() {
         <textarea id="mfs-script" className="ta" value={script} onChange={e => setScript(e.target.value)} placeholder={"Paste your directions here: length, footage order, weather, sound, description, and who uses which voice.\nExample:\nDOXY'S VOICE:\nSanta: older man. Deeper, warm.\nLILY'S VOICE:\nLily: girl, age 10.\nThe engine builds the scenes and gives each character their voice from this."} />
 
         </div>
+        <section className={simple ? "box" : undefined}>
+        {simple && <h3 className="bh">Voices and Production</h3>}
+        {simple && (() => { const spk = Array.from(new Set((narr.match(/^\s*\[([^\]\n]{1,30})\]/gm) || []).map(s => s.replace(/[\[\]]/g, "").trim().toUpperCase()))).slice(0, 12); return <div>
+          <div className="lab2">Characters and voices</div>
+          {spk.length ? <div className="chp">{spk.map(n => <span key={n}>{n}</span>)}</div> : <div className="st">The characters in your film appear here once the script is written.</div>}
+          <div className="st">Each character keeps one voice for the whole film. Add your own voice files below, named after the character, like LILY. The engine gives a voice to every character without one.</div>
+          {charRecs.length > 0 && <div className="st">Your voice files: {charRecs.map(r => r.name).join(", ")}</div>}
+        </div>; })()}
         <div style={{ display: simple && !showFiles ? "none" : undefined }}>
         <div className="lab">{simple ? "YOUR FOOTAGE & VOICES (OPTIONAL)" : "4 · PHOTOS, CLIPS & CHARACTER VOICES"}</div>
         <label htmlFor="mfs-files" className={"drop" + (over ? " over" : "")} onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files); else dropLink(e); }}>
@@ -1688,12 +1712,16 @@ export default function Studio() {
 
         </div>
         </div>
+        {simple && (busy || stage) && <div className="msg">{busy && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
+        {simple && err && <div className="msg err">{err}</div>}
+        </section>
+        </div>
 
         <div style={{ marginTop: 18, border: "1px solid var(--line)", borderRadius: "var(--radius)", padding: 14, display: simple ? "none" : "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap", fontSize: 13, background: "var(--panel)" }}>
           <span style={{ color: "var(--dim)" }}>Before you start: {minutes} min · {Math.max(sceneCount, clips.length)} scenes · up to {Math.max(sceneCount, clips.length, Math.min(SHOT_CAP, Math.ceil(minutes * 60 / (clipSecs || SHOT_SECS))))} shots (one new shot every {clipSecs || SHOT_SECS} seconds; your own clips count too) · {Math.max(1, castNames)} voice{castNames > 1 ? "s" : ""} · {langCount} language{langCount > 1 ? "s" : ""}</span>
           <span style={{ color: "var(--gold)", fontWeight: 600, whiteSpace: "nowrap" }}>About {est} min to make</span>
         </div>
-        <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>
+        {!simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
         {(busy || designing) && <div aria-hidden="true" style={{ position: "fixed", right: 18, bottom: 18, zIndex: 60, width: 54, height: 54, pointerEvents: "none" }}>
           <style>{"@keyframes mfsGoldTurn{to{transform:rotate(360deg)}}@keyframes mfsGoldPulse{0%,100%{opacity:.55;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}"}</style>
           <svg viewBox="0 0 54 54" width="54" height="54" style={{ filter: "drop-shadow(0 0 8px rgba(230,201,142,.55))" }}>
@@ -1704,8 +1732,8 @@ export default function Studio() {
             </g>
             <polygon points="27,17 30,24 37,27 30,30 27,37 24,30 17,27 24,24" fill="url(#mfsGold)" style={{ transformOrigin: "27px 27px", animation: "mfsGoldPulse 1.4s ease-in-out infinite" }} />
           </svg></div>}
-        {(busy || stage) && <div className="msg">{busy && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
-        {err && <div className="msg err">{err}</div>}
+        {!simple && (busy || stage) && <div className="msg">{busy && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
+        {!simple && err && <div className="msg err">{err}</div>}
 
         <div style={{ display: simple && !(busy || done || scenes.length > 0 || exp.files.length > 0) ? "none" : undefined }}>
         <div className="lab">{simple ? "YOUR FILM" : "12 · PREVIEW"}</div>
