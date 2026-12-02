@@ -609,7 +609,7 @@ export default function Studio() {
       setLsTest({ msg: "Lily's line is ready. Reading the clip…", busy: true });
       const secs = await new Promise(res => { let done = false; const fin = x => { if (!done) { done = true; res(x || 0); } }; const v = document.createElement("video"); v.preload = "metadata"; v.muted = true; v.onloadedmetadata = () => fin(v.duration); v.onerror = () => fin(0); setTimeout(() => fin(0), 5000); v.src = URL.createObjectURL(c.blob); });
       setLsTest({ msg: "Sending the clip for lip sync…", busy: true });
-      const hd = { "Content-Type": "application/json" };
+      const hd = await engineAuthHeaders();
       const res = await fetch(LIPSYNC, { method: "POST", headers: hd, body: JSON.stringify({ video: await readAsDataURL(c.blob), audio: await readAsDataURL(ab), secs: Math.min(10, secs || 5) }) });
       const d = await res.json().catch(() => ({ error: "the server answered with an error (" + res.status + "). The clip may be too big." })); if (d.error) throw new Error(d.error); if (!d.id) throw new Error("lip sync did not start");
       for (let k = 0; k < 90; k++) {
@@ -727,7 +727,7 @@ export default function Studio() {
     // Footage order: your clip first, then the engine makes moving footage (your matched image is its starting picture),
     // and only if the engine cannot deliver (or Free mode is on) your image as a still. Stock only when Free mode is on.
     if (!blob && !free() && i === 0 && lipSync && photo && list.firstVoice) {
-      try { const r = await fetch(LIPSYNC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: photo, audio: list.firstVoice }) }); const d = await r.json(); if (d.video) { blob = await toBlob(d.video); source = "lip sync"; } else note = d.error || ""; } catch (e) { }
+      try { const r = await fetch(LIPSYNC, { method: "POST", headers: await engineAuthHeaders(), body: JSON.stringify({ image: photo, audio: list.firstVoice }) }); const d = await r.json(); if (d.video) { blob = await toBlob(d.video); source = "lip sync"; } else note = d.error || ""; } catch (e) { }
     }
     // No matched picture? Take a frame out of one of YOUR clips (a different clip and moment each time) so the engine keeps your look.
     let grab = "";
@@ -1033,7 +1033,7 @@ export default function Studio() {
       if (!used) { bad++; return; }
       const hd = new DataView(new ArrayBuffer(44)); const w = (p, x) => { for (let i = 0; i < x.length; i++) hd.setUint8(p + i, x.charCodeAt(i)); };
       w(0, "RIFF"); hd.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); hd.setUint32(16, 16, true); hd.setUint16(20, 1, true); hd.setUint16(22, 1, true); hd.setUint32(24, SR, true); hd.setUint32(28, SR * 2, true); hd.setUint16(32, 2, true); hd.setUint16(34, 16, true); w(36, "data"); hd.setUint32(40, n * 2, true);
-      const hdr = { "Content-Type": "application/json" };
+      const hdr = await engineAuthHeaders();
       const res = await fetch(LIPSYNC, { method: "POST", headers: hdr, body: JSON.stringify({ video: await readAsDataURL(blob), audio: await readAsDataURL(new Blob([hd.buffer, pcm.buffer], { type: "audio/wav" })), secs }) });
       const d = await res.json().catch(() => ({ error: "server error " + res.status }));
       if (d.error || !d.id) { bad++; if (/credit|402|insufficient|key missing/i.test(String(d.error))) stop = true; return; }
