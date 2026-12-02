@@ -750,11 +750,11 @@ export default function Studio() {
     const n = list.length;
     let plan = list.map(t => ({ photo: -1, query: "" }));
     try {
-      const pics = photos.slice(0, 40);
+      const pics = photos.slice();
       const thumbs = [];
       // Your clips too: one small frame from each, so the engine can put every clip on the scene it fits.
       const cthumbs = [];
-      for (const c of clips.slice(0, 40)) { let d = ""; try { d = c.blob ? await grabFrame(c.blob, 0.4) : ""; } catch (e) { } cthumbs.push(d ? (await shrinkPhoto(d, 320)).split(",")[1] || "" : ""); }
+      for (const c of clips.slice()) { let d = ""; try { d = c.blob ? await grabFrame(c.blob, 0.4) : ""; } catch (e) { } cthumbs.push(d ? (await shrinkPhoto(d, 320)).split(",")[1] || "" : ""); }
       for (const p of pics) { const t = await shrinkPhoto(p.dataUrl, 320); thumbs.push(t.split(",")[1] || ""); }
       const content = [];
       thumbs.forEach((d, k) => { content.push({ type: "text", text: "IMAGE " + k + ":" }); content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } }); });
