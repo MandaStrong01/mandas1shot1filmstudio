@@ -540,8 +540,22 @@ export default function Studio() {
   const dropLink = async (e) => {
     let u = ""; try { u = (e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain") || "").split("\n").map(x => x.trim()).find(x => /^(https?:|blob:|data:)/i.test(x)) || ""; } catch (_) { }
     if (!u) return;
-    try { const b = await toBlob(u); const ext = (b.type.split("/")[1] || "bin").split(";")[0]; await addFiles([new File([b], "dropped." + ext, { type: b.type })]); } catch (_) { setAddMsg("That page won't let the file go. Save it first, then drop it here."); }
+    try { const b = await toBlob(u); const ext = (b.type.split("/")[1] || "bin").split(";")[0]; await addFiles([new File([b], "dropped." + ext, { type: b.type })]); } catch (_) { setAddMsg("That page won't let the file go. Tap Upload photos and clips instead, or copy the picture and press Ctrl+V."); }
   };
+  // Paste: copy a picture or a file anywhere, click the page, press Ctrl+V (or Cmd+V).
+  const addFilesRef = useRef(null); addFilesRef.current = addFiles;
+  useEffect(() => {
+    const onPaste = (e) => {
+      try {
+        const tg = e.target; const tag = tg && tg.tagName ? tg.tagName.toLowerCase() : "";
+        if (tag === "textarea" || tag === "input" || (tg && tg.isContentEditable)) return;
+        const fl = e.clipboardData && e.clipboardData.files;
+        if (fl && fl.length && addFilesRef.current) { e.preventDefault(); addFilesRef.current(Array.from(fl)); }
+      } catch (_) { }
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, []);
 
   // ── record my voice ──
   const recRef = useRef(null); const [recording, setRecording] = useState(false);
@@ -1638,6 +1652,7 @@ export default function Studio() {
           {simple ? "Drop or tap to add clips, pictures and character voices. Name each voice file after its character, like LILY." : "DROP, DRAG OR TAP TO ADD PHOTOS, CLIPS AND CHARACTER VOICES (AS MANY AS YOU LIKE). NAME EACH VOICE FILE, LIKE LILY, DOXY OR ETHAN."}
           <input id="mfs-files" type="file" multiple accept="image/*,video/*,audio/*,.heic,.heif,.mp4,.mov,.mp3,.m4a,.wav,.txt" style={{ display: "none" }} onChange={e => { const f = Array.from(e.target.files || []); e.target.value = ""; addFiles(f); }} />
         </label>
+        <div style={{ margin: "8px 0" }}><label htmlFor="mfs-files" className="b g" style={{ display: "inline-block", cursor: "pointer" }}>UPLOAD PHOTOS AND CLIPS</label></div>
         {addMsg && <div className="msg">{addMsg}</div>}
         {(photos.length > 0 || clips.length > 0) && <div className="thumbs">
           {photos.map((p, i) => <div key={"p" + i} className="th"><img src={p.dataUrl} alt={p.name} /><button aria-label="Remove" onClick={() => setPhotos(x => x.filter((_, k) => k !== i))}>×</button></div>)}
