@@ -168,8 +168,11 @@ async function proxyFetch(body){
   if(!headers.Authorization) throw new Error("Log in first to use the writer.");
   const msgs=((body&&body.messages)||[]).map(m=>({
     role:m&&m.role==="assistant"?"assistant":"user",
-    content:String((m&&m.content)||"").slice(0,PROXY_MAX_CHARS)
-  })).filter(m=>m.content);
+    // A message made of parts (text and pictures) keeps its parts. Only plain text is cut to the size limit.
+    content:Array.isArray(m&&m.content)
+      ? m.content.filter(x=>x&&(x.type==="text"||x.type==="image")).map(x=>x.type==="text"?{type:"text",text:String(x.text||"").slice(0,PROXY_MAX_CHARS)}:x)
+      : String((m&&m.content)||"").slice(0,PROXY_MAX_CHARS)
+  })).filter(m=>Array.isArray(m.content)?m.content.length>0:m.content);
   if(!msgs.length) throw new Error("Nothing to write yet.");
   const safeBody={
     model:PROXY_MODEL,
