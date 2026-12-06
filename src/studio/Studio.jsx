@@ -725,7 +725,7 @@ export default function Studio() {
     const photo = plan && plan.photo >= 0 && photos[plan.photo] ? photos[plan.photo].dataUrl : "";
     const setS = (patch) => setScenes(p => p.map((s, k) => k === i ? { ...s, ...patch } : s));
     setS({ status: "making" });
-    let blob = null, source = "engine", note = "";
+    let blob = null, source = "engine", note = "", outOfCredit = false;
     // A clip named with a scene number (e.g. "Scene_17.mp4") goes on that scene; unnumbered clips fill scenes in order.
     // Every clip is used: a clip whose name ends in a scene number (1..number of scenes) goes on that scene;
     // all the other clips (IMG_4567, 45_minute_movie…) fill the remaining scenes in the order you added them.
@@ -749,12 +749,12 @@ export default function Studio() {
     let grab = "";
     const refPhoto = (!photo && !clips.length && photos.length) ? photos[i % photos.length].dataUrl : "";
     if (!blob && clips.length && !photo) { const gc = clips[(i + reuseN.current) % clips.length]; if (gc && gc.blob) grab = await grabFrame(gc.blob, 0.25 + ((i * 37) % 50) / 100); }
-    if (!blob && !free()) { try { blob = await toBlob(await seRun({ kind: "video", prompt: text + "\n" + look, image: photo || grab || refPhoto })); engineFails.current = 0; } catch (e) { note = safeMsg(e); if (e.nocredit) { noCredit.current = true; setStage("Engine is out of credit — using your own clips and images."); } } }
+    if (!blob && !free()) { try { blob = await toBlob(await seRun({ kind: "video", prompt: text + "\n" + look, image: photo || grab || refPhoto })); engineFails.current = 0; } catch (e) { note = safeMsg(e); if (e.nocredit && !freeMode) { outOfCredit = true; note = "Engine is out of credit: " + note; } else if (e.nocredit) { noCredit.current = true; setStage("Engine is out of credit — using your own clips and images."); } } }
     // Replicate/stock finished or failed: the engine makes its own moving shot from a frame of YOUR clip or image (same look), before anything else.
     const stretchSrc = photo || (photos.length ? photos[i % photos.length].dataUrl : "") || grab;
-    if (!blob && stretchSrc) { try { const b = await stillToClip(stretchSrc, 7, i); if (b) { blob = b; source = "engine still from your footage"; } } catch (e) { } }
-    if (!blob && !free()) { try { const im = await seRun({ kind: "image", prompt: text + "\n" + look, aspect_ratio: ratio }, 4); blob = await stillToClip(im, 6, i); source = "engine still"; } catch (e) { if (e.nocredit) noCredit.current = true; } }
-    if (!blob) { const r2 = await stockScene(plan, i, text, freeMode); if (r2) { blob = r2.blob; source = r2.source; } }
+    if (!blob && !outOfCredit && stretchSrc) { try { const b = await stillToClip(stretchSrc, 7, i); if (b) { blob = b; source = "engine still from your footage"; } } catch (e) { } }
+    if (!blob && !outOfCredit && !free()) { try { const im = await seRun({ kind: "image", prompt: text + "\n" + look, aspect_ratio: ratio }, 4); blob = await stillToClip(im, 6, i); source = "engine still"; } catch (e) { if (e.nocredit) noCredit.current = true; } }
+    if (!blob && !outOfCredit) { const r2 = await stockScene(plan, i, text, freeMode); if (r2) { blob = r2.blob; source = r2.source; } }
     if (!blob) { setS({ status: "failed", note: note || "No picture came back" }); return null; }
     await dbPut(projectId.current + "_scene_" + i, blob, { i, text, source });
     const dur = await clipDur(blob); setS({ status: "done", blob, url: URL.createObjectURL(blob), source, note, dur });
@@ -1159,6 +1159,7 @@ export default function Studio() {
       await worker();
       // Any scene that came back empty gets one more try before the film is joined.
       for (const i of failed) { setStage("Trying scene " + (i + 1) + " again…"); { const b2 = await makeScene(i, list[i], { firstVoice }); if (b2) shotBlobs[i] = b2; } }
+      { const gaps = list.reduce((n, _, k) => n + (shotBlobs[k] ? 0 : 1), 0); if (gaps) setErr(gaps + " scene" + (gaps > 1 ? "s were" : " was") + " not made because the engine has no credit. No stills were put in their place. Add credit, then press Carry on to make them."); }
       if (lipSync && lsLines && !freeMode) { try { await lipSyncFilm(lsLines, shotBlobs, syncPlan); } catch (e) { setErr("Lip sync stopped: " + safeMsg(e) + ". The film keeps its original pictures."); } }
       // Then every scene is joined into ONE film file automatically.
       autoJoin.current = true;
@@ -1167,7 +1168,7 @@ export default function Studio() {
     try { wl && wl.release(); } catch (e) { }
     setBusy(false);
   };
-  const redoScene = async (i) => { if (busy) return; setBusy(true); await makeScene(i, scenes[i].text, {}); setBusy(false); };
+  const redoScene = async (i) => { if (busy) return; setBusy(true); try { await makeScene(i, scenes[i].text, {}); } catch (e) { setErr(safeMsg(e)); } setBusy(false); };
   const removeScene = (i) => setScenes(p => p.filter((_, k) => k !== i));
 
   // ── preview player (picture + voice + music together) ──
