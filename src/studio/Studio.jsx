@@ -609,7 +609,9 @@ export default function Studio() {
 
   const voiceMeta = (id) => { const v = VOICE_CHARACTERS.find(x => x.id === id) || VOICE_CHARACTERS.find(x => x.id === "james"); return { voice: v.engineVoice || v.id, gender: v.gender || "", origin: v.origin || "", speed: Number(speed) || 1 }; };
 
-  const goProjects = () => { const e = document.getElementById("mfs-projects"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  // MY PROJECTS opens straight onto the list of every film kept on this device (a panel on top of the page).
+  const [projOpen, setProjOpen] = useState(false);
+  const goProjects = () => { try { loadProjects(); loadSaved(); } catch (e) { } setProjOpen(true); };
   // LIP SYNC TEST: one of YOUR clips and one of Lily's lines, sent once. About 300 credits. Nothing else in the film changes.
   const lipTest = async () => {
     const c = clips[0];
@@ -1824,6 +1826,27 @@ export default function Studio() {
             </div>)}</div>}
         </div>
         </div>
+        {projOpen && <div onClick={() => setProjOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.8)", zIndex: 9998, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
+          <div onClick={e => e.stopPropagation()} style={{ background: "#111", border: "1px solid #c9a64a", borderRadius: 12, padding: 18, width: "100%", maxWidth: 560, maxHeight: "86vh", overflowY: "auto", color: "#fff" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)" }}>MY PROJECTS</span>
+              <button className="c" onClick={() => setProjOpen(false)}>Close</button>
+            </div>
+            {projects.length === 0 && savedFilms.length === 0 ? <div className="msg">Nothing is kept on this device yet. Films made on another device are kept on that device.</div> : <>
+              {projects.length > 0 && <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{projects.map(p => <div key={p.id} className="row" style={{ alignItems: "center" }}>
+                <div style={{ flex: 1, minWidth: 0, fontSize: 13 }}><div style={{ fontWeight: 700, wordBreak: "break-word" }}>{p.name}{projectId.current === p.id ? " · open now" : ""}</div><div style={{ opacity: .7, fontSize: 11 }}>{p.when} · {p.scenes} scene{p.scenes === 1 ? "" : "s"}{p.finals ? " · film saved" : ""}</div></div>
+                <button className="b g" style={{ padding: "9px 14px" }} onClick={async () => { await openProject(p.id); setProjOpen(false); }}>Open</button>
+                <button className="c" onClick={() => deleteProject(p)}>Delete</button>
+              </div>)}</div>}
+              {savedFilms.length > 0 && <div style={{ marginTop: 14 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)", marginBottom: 6 }}>MY SAVED FILMS · TAP TO DOWNLOAD</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{savedFilms.map(f => <div key={f.id} className="row" style={{ alignItems: "center" }}>
+                  <button className="b g" style={{ padding: "9px 14px", textAlign: "left", flex: 1 }} onClick={() => saveFile({ blob: f.blob, name: f.name, url: URL.createObjectURL(f.blob) })}>⬇ {f.name} · {Math.round(f.blob.size / 1048576)} MB</button>
+                </div>)}</div>
+              </div>}
+            </>}
+          </div>
+        </div>}
         {pendingSave && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.75)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}><div style={{ background: "#111", border: "1px solid #c9a64a", borderRadius: 8, padding: 20, maxWidth: 420, width: "100%", textAlign: "center" }}><div style={{ color: "#f3e6c0", fontWeight: 700, marginBottom: 6 }}>{pendingSave.file.name}</div><div style={{ color: "#bba", fontSize: 13, marginBottom: 14 }}>Your file is ready. Tap Save, then choose where to keep it.</div><button className="b g" style={{ width: "100%" }} onClick={async () => { const p = pendingSave; setPendingSave(null); try { await navigator.share({ files: [p.file], title: p.file.name }); } catch (e) { if (!(e && e.name === "AbortError")) { const a = document.createElement("a"); a.href = p.url || URL.createObjectURL(p.file); a.download = p.file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1500); } } }}>SAVE</button><button className="b s" style={{ width: "100%", marginTop: 8 }} onClick={() => setPendingSave(null)}>Cancel</button></div></div>}
         <div className="ft">{simple ? "Powered by the MandaStrong Engine" : "The 1 Shot Film Studio · Powered by the MandaStrong Engine"}</div>
       </div>
