@@ -1092,6 +1092,7 @@ export default function Studio() {
       // 1 — scene list
       setStage("Reading your script and writing the scenes…");
       // Pull character descriptions out of the script's "WHO THEY ARE." block so every engine shot keeps each character looking the same.
+      charLockRef.current = ""; // a new film never inherits the characters of the last one
       { const hm = String(script || "").match(/(?:^|\n)[ \t]*(?:WHO THEY ARE|WHO)[ \t]*[.:][ \t]*\n([\s\S]*)/i); if (hm) { const descs = []; for (const l0 of hm[1].split(/\n/)) { const l = l0.trim(); if (!l) break; const m = l.match(/^([A-Z][A-Z .'&-]{0,30}):\s*(.+)/); if (m) descs.push(m[1] + ": " + m[2]); else break; } if (descs.length) charLockRef.current = descs.join("; ").slice(0, 800); } }
       const n = Math.max(sceneCount, clips.length);
       let list = parseScenes(script);
@@ -1479,7 +1480,7 @@ export default function Studio() {
     await saveFile({ blob, name: (title || "My_Film").replace(/[^\w]+/g, "_") + "_Project.json", url: URL.createObjectURL(blob) });
   };
   // "Start a new film" now KEEPS the film you were on: it stays under MY PROJECTS.
-  const newFilm = async () => { try { const mt = (await dbAll()).find(x => x.id === projectId.current + "_meta"); if (!mt && (scenes.length || narrUrl)) await dbPut(projectId.current + "_meta", new Blob([JSON.stringify({ title, kind, minutes, ratio, style, narr, script, onePrompt })], { type: "application/json" }), { title: (title || "").trim(), kind, minutes, startedAt: new Date(Number(String(projectId.current).slice(1)) || Date.now()).toISOString(), hint: String(onePrompt || narr || script || "").trim().slice(0, 60) }); } catch (e) { } projectId.current = "p" + Date.now(); save("pid", projectId.current); save("fresh", true); loadProjects(); setScenes([]); setDone(false); setNarrUrl(""); setMusicUrl(""); setExp({ busy: false, pct: 0, msg: "", files: [] }); setStage(""); setPct(0); setClock(0); setCur(0); };
+  const newFilm = async () => { try { const mt = (await dbAll()).find(x => x.id === projectId.current + "_meta"); if (!mt && (scenes.length || narrUrl)) await dbPut(projectId.current + "_meta", new Blob([JSON.stringify({ title, kind, minutes, ratio, style, narr, script, onePrompt })], { type: "application/json" }), { title: (title || "").trim(), kind, minutes, startedAt: new Date(Number(String(projectId.current).slice(1)) || Date.now()).toISOString(), hint: String(onePrompt || narr || script || "").trim().slice(0, 60) }); } catch (e) { } projectId.current = "p" + Date.now(); save("pid", projectId.current); save("fresh", true); charLockRef.current = ""; loadProjects(); setScenes([]); setDone(false); setNarrUrl(""); setMusicUrl(""); setExp({ busy: false, pct: 0, msg: "", files: [] }); setStage(""); setPct(0); setClock(0); setCur(0); };
 
   // ── page ──
   const Chips = ({ items, value, onPick }) => <div className="row">{items.map(x => { const id = x.id || x, lb = x.label || x; return <button key={id} className={"c" + (value === id ? " on" : "")} onClick={() => onPick(id)}>{lb}</button>; })}</div>;
