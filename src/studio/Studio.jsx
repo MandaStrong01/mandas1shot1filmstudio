@@ -720,7 +720,7 @@ export default function Studio() {
   }
 
   async function makeScene(i, text, list) {
-    const look = style + " style, " + (GRADES.find(g => g.id === grade) || GRADES[0]).prompt + (enhance ? (animKind ? ", crisp clean linework, rich colour, sharp detail" : ", photorealistic, 35mm film grain, sharp detail") : "") + (shotBrief ? ", " + shotBrief : "") + (animKind ? ", Pixar-style 3D animated feature film, expressive characters moving and acting all the time, gentle moving camera, never a frozen picture" : "") + (charLockRef.current ? ". CHARACTER CONSISTENCY: keep these characters looking exactly the same in every shot — " + charLockRef.current : "") + (/christmas|santa|xmas|sleigh|north pole|santa'?s list|book of names/i.test(String(title || "") + " " + String(onePrompt || "").slice(0, 4000) + " " + String(script || "").slice(0, 4000)) ? ", Christmas Eve winter night, snow falling softly, frosted windows, visible breath clouds, glowing snow, deep blue night outdoors, warm gold light indoors" : "") + ", no on-screen text, never repeat the same shot, every shot is new footage, no looping, no freeze frames";
+    const look = style + " style, " + (GRADES.find(g => g.id === grade) || GRADES[0]).prompt + (enhance ? (animKind ? ", crisp clean linework, rich colour, sharp detail" : ", photorealistic, 35mm film grain, sharp detail") : "") + (shotBrief ? ", " + shotBrief : "") + (animKind ? ", 3D animated feature film, expressive characters moving and acting all the time, gentle moving camera, never a frozen picture" : "") + (charLockRef.current ? ". CHARACTER CONSISTENCY: keep these characters looking exactly the same in every shot — " + charLockRef.current : "") + (/christmas|santa|xmas|sleigh|north pole|santa'?s list|book of names/i.test(String(title || "") + " " + String(onePrompt || "").slice(0, 4000) + " " + String(script || "").slice(0, 4000)) ? ", Christmas Eve winter night, snow falling softly, frosted windows, visible breath clouds, glowing snow, deep blue night outdoors, warm gold light indoors" : "") + ", no on-screen text, never repeat the same shot, every shot is new footage, no looping, no freeze frames";
     const plan = planRef.current[i] || null;
     const photo = plan && plan.photo >= 0 && photos[plan.photo] ? photos[plan.photo].dataUrl : "";
     const setS = (patch) => setScenes(p => p.map((s, k) => k === i ? { ...s, ...patch } : s));
@@ -1020,7 +1020,7 @@ export default function Studio() {
         for (let k = 0; k < Math.min(8, chars.length); k++) {
           setStage("Casting: " + chars[k].name + " (" + (k + 1) + " of " + Math.min(8, chars.length) + ")…");
           try {
-            const u = await seRun({ kind: "image", aspect_ratio: "1:1", tool: animated ? "animated-characters-generator" : "general", prompt: (animated ? "Pixar-style 3D animated character, soft rounded face, " : "photorealistic portrait, ") + chars[k].who + ". " + (o.look || "") + " Full body, plain soft background, one character only, facing the camera." }, 4);
+            const u = await seRun({ kind: "image", aspect_ratio: "1:1", tool: animated ? "animated-characters-generator" : "general", prompt: (animated ? "3D animated character, soft rounded face, " : "photorealistic portrait, ") + chars[k].who + ". " + (o.look || "") + " Full body, plain soft background, one character only, facing the camera." }, 4);
             const b = await toBlob(u); const d = await readAsDataURL(b);
             if (d) made.push({ name: chars[k].name + ".png", dataUrl: await shrinkPhoto(d, 1280) });
           } catch (e) { if (e && e.nocredit) { noCredit.current = true; break; } }
@@ -1092,7 +1092,7 @@ export default function Studio() {
       // 1 — scene list
       setStage("Reading your script and writing the scenes…");
       // Pull character descriptions out of the script's "WHO THEY ARE." block so every engine shot keeps each character looking the same.
-      { const wm = String(script || "").match(/WHO THEY ARE\.\s*([\s\S]*?)(?:\n\s*\n|[A-Z]{4,}\.)/i); if (wm) { const lines = wm[1].split(/\n/).map(l => l.trim()).filter(Boolean); const descs = []; for (const l of lines) { const m = l.match(/^([A-Z][A-Z .'&-]{0,30}):\s*(.+)/); if (m) descs.push(m[1] + ": " + m[2]); } if (descs.length) charLockRef.current = descs.join("; ").slice(0, 800); } }
+      { const hm = String(script || "").match(/(?:^|\n)[ \t]*(?:WHO THEY ARE|WHO)[ \t]*[.:][ \t]*\n([\s\S]*)/i); if (hm) { const descs = []; for (const l0 of hm[1].split(/\n/)) { const l = l0.trim(); if (!l) break; const m = l.match(/^([A-Z][A-Z .'&-]{0,30}):\s*(.+)/); if (m) descs.push(m[1] + ": " + m[2]); else break; } if (descs.length) charLockRef.current = descs.join("; ").slice(0, 800); } }
       const n = Math.max(sceneCount, clips.length);
       let list = parseScenes(script);
       if (list.length) { setStage("Using your " + list.length + " scenes exactly as written…"); }
