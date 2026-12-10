@@ -168,11 +168,8 @@ async function proxyFetch(body){
   if(!headers.Authorization) throw new Error("Log in first to use the writer.");
   const msgs=((body&&body.messages)||[]).map(m=>({
     role:m&&m.role==="assistant"?"assistant":"user",
-    // A message made of parts (text and pictures) keeps its parts. Only plain text is cut to the size limit.
-    content:Array.isArray(m&&m.content)
-      ? m.content.filter(x=>x&&(x.type==="text"||x.type==="image")).map(x=>x.type==="text"?{type:"text",text:String(x.text||"").slice(0,PROXY_MAX_CHARS)}:x)
-      : String((m&&m.content)||"").slice(0,PROXY_MAX_CHARS)
-  })).filter(m=>Array.isArray(m.content)?m.content.length>0:m.content);
+    content:String((m&&m.content)||"").slice(0,PROXY_MAX_CHARS)
+  })).filter(m=>m.content);
   if(!msgs.length) throw new Error("Nothing to write yet.");
   const safeBody={
     model:PROXY_MODEL,
@@ -182,7 +179,7 @@ async function proxyFetch(body){
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),55000);
   try{
-    const res=await fetch("https://wvkqnrqcnoztajxxzyxc.supabase.co/functions/v1/film-writer",{method:"POST",headers,body:JSON.stringify(safeBody),signal:controller.signal});
+    const res=await fetch("https://wvkqnrqcnoztajxxzyxc.supabase.co/functions/v1/claude-proxy",{method:"POST",headers,body:JSON.stringify(safeBody),signal:controller.signal});
     clearTimeout(timeout);
     return res.json();
   }catch(e){clearTimeout(timeout);throw e;}
