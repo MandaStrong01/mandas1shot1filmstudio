@@ -280,7 +280,7 @@ const BG_CSS = `
 .bgx .vig{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%)}
 @media(prefers-reduced-motion:reduce){.bgx *{animation:none!important}}
 .nf{--gold:#fff;--gold-d:#dfe2ea;--gold-l:#fff;--bg:#07080C;--panel:rgba(14,15,20,.5);--panel2:rgba(255,255,255,.08);--line:rgba(255,255,255,.16);--line2:rgba(255,255,255,.32);--dim:#B6BBC7;--text:#F4F5F8;background:none!important}
-.nf>*:not(.bgx){position:relative;z-index:2}.nf .hero{display:none}
+.nf>*:not(.bgx){position:relative;z-index:2}.nf .hero{margin:6vh 0 0!important}.nf .hero h2{color:#fff!important;text-shadow:0 2px 30px rgba(0,0,0,.45)}.nf .hero p{color:rgba(255,255,255,.78)!important}.nf .tri{margin-top:4vh!important}
 .nf .tri{display:block;max-width:820px;margin:7vh auto 0}.nf .tri .box{margin-bottom:16px}
 .nf .box{background:rgba(14,15,20,.5);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(255,255,255,.18);border-radius:28px;padding:26px 28px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
 .nf .bh{color:rgba(255,255,255,.72);letter-spacing:.18em}
