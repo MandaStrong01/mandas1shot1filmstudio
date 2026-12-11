@@ -1648,6 +1648,7 @@ export default function Studio() {
           </div>
         </div>}
         {showGuide && <div className="guide">{"HOW TO WRITE YOUR PROMPT\n\nLine 1:  Title: your film's name\nLine 2:  Length: 60 min\n\nEvery spoken line, in script order, with the speaker in square brackets:\n[NARRATOR] It was Christmas Eve.\n[LILY] Come on! We have to go look!\n\nEverything else goes on its own lines: what the film looks like, the weather, the mood, the music, and which voice plays which character.\n\nExample:\nTitle: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nChristmas Eve night. Snow. Cold and crisp. Warm lights in the windows.\nVOICES: Doxy: Santa. Lily: Lily.\n\nThen add your photos, clips and voice files in box 4."}</div>}
+        {simple && !busy && !designing && scenes.length > 0 && scenes.some(x => !x.url) && <button className="go" style={{ marginTop: 10 }} onClick={carryOn}>CONTINUE MY FILM</button>}
         {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
         {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
         </section>
@@ -1740,6 +1741,28 @@ export default function Studio() {
         </div>}
         {(photos.length > 0 || clips.length > 0) && <div className="msg">Photos keep the same faces in every scene. Clips are used as your first scenes, in order.</div>}
         {charRecs.length > 0 && <div className="msg">Character voices ({charRecs.length}): {charRecs.map((r, i) => <span key={r.dbId} style={{ marginRight: 10, whiteSpace: "nowrap" }}>{r.name} <button aria-label="Remove" style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer" }} onClick={() => { dbClear(r.dbId); setCharRecs(x => x.filter((_, k) => k !== i)); }}>×</button></span>)} — each goes to the characters you give it in your directions, spoken in script order.</div>}
+        {simple && <div style={{ marginTop: 12 }}>
+          <div className="lab">MY VOICE</div>
+          <div className="row">
+            <button className={"c" + (recording ? " on" : "")} onClick={toggleRecord}>{recording ? "■ STOP RECORDING" : "● RECORD MY VOICE"}</button>
+            {fileBtn("mfs-rec-s", "audio/*,.mp3,.m4a,.wav", f => { setMyRec({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setVoiceMode("mine"); }, "UPLOAD MY RECORDING")}
+            <button className="b g" style={{ padding: "9px 18px" }} onClick={openComplete} disabled={!!(comp && comp.busy)}>{comp && comp.busy ? "WORKING…" : "FILL IN THE GAPS"}</button>
+          </div>
+          {addMsg && <div className="msg">{addMsg}</div>}
+          {myRec && <div className="msg">Your recording: {myRec.name} {voiceMode === "mine" ? "· in use" : "· not in use"} <audio src={myRec.url} controls style={{ verticalAlign: "middle", height: 30, maxWidth: "100%" }} /></div>}
+          {comp && comp.msg && <div className="msg">{comp.msg}</div>}
+          {comp && comp.sents && !comp.busy && <div className="msg">
+            <div>The engine will start reading at:</div>
+            <div style={{ color: "#E6C98E", margin: "6px 0" }}>"{comp.sents[comp.idx] || "(the end — nothing left to read)"}"</div>
+            <div className="row">
+              <button className="c" onClick={() => setComp({ ...comp, idx: Math.max(0, comp.idx - 1) })}>◀ EARLIER</button>
+              <button className="c" onClick={() => setComp({ ...comp, idx: Math.min(comp.sents.length, comp.idx + 1) })}>LATER ▶</button>
+              <button className="c" onClick={hearEnd}>HEAR MY LAST 20 SECONDS</button>
+              <button className="b g" style={{ padding: "9px 18px" }} onClick={makeRest}>FINISH IT</button>
+            </div>
+          </div>}
+          {tail && <div className="msg">Engine finish ready — starts at "{tail.start}" · {Math.round(tail.secs / 60)} min <audio src={tail.url} controls style={{ verticalAlign: "middle", height: 30, maxWidth: "100%" }} /> <button className="c" onClick={clearTail}>REDO</button></div>}
+        </div>}
 
         <div style={{ display: simple ? "none" : undefined }}>
         <div className="lab">5 · VOICES</div>
