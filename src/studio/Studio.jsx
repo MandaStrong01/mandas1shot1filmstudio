@@ -481,7 +481,7 @@ export default function Studio() {
   const [watermark, setWatermark] = useState(() => load("watermark", true));
   const [creditNames, setCreditNames] = useState(() => load("creditNames", ""));
   // Free mode: build every scene from YOUR images first, then free stock pictures. Uses no engine credit.
-  const freeMode = false, setFreeMode = () => { }; // free mode is gone: films are made by the engine
+  const [freeMode, setFreeMode] = useState(() => load("freeMode", false));
   const [subActive, setSubActive] = useState(false);
   const trialKey = u => "mfs_trial_" + (u && u.id ? u.id : "x");
   const noCredit = useRef(false);
@@ -490,7 +490,7 @@ export default function Studio() {
   const engineFails = useRef(0), engineOff = useRef(false); // after 2 failed engine shots in a row the engine stops for this film, so no more credit is spent
   const charLockRef = useRef(""); // compact character descriptions from the writer, injected into every engine shot so each character looks the same all the way through
   const lastClipRef = useRef(null), reuseN = useRef(0); // your clips are reused (never back to back) when the engine cannot make a scene
-  useEffect(() => { const o = { kind, title, narr, script, voiceMode, narrator, charVoices, lipSync, speed, spoken, subs, dubs, musicMode, mood, musicPrompt, style, grade, enhance, duck, cleanVoice, minutes, ratio, quality, vVol, mVol, cVol, allRatios, credits, watermark, creditNames, plan, genre, audience, toon, camera, pace, place, episodes, mGenre, tempo }; for (const k in o) save(k, o[k]); });
+  useEffect(() => { const o = { kind, title, narr, script, voiceMode, narrator, charVoices, lipSync, speed, spoken, subs, dubs, musicMode, mood, musicPrompt, style, grade, enhance, duck, cleanVoice, minutes, ratio, quality, vVol, mVol, cVol, allRatios, credits, watermark, creditNames, plan, genre, audience, toon, camera, pace, place, episodes, mGenre, tempo, freeMode }; for (const k in o) save(k, o[k]); });
 
   // ── files ──
   const [photos, setPhotos] = useState([]); // {name,dataUrl}
@@ -1649,6 +1649,7 @@ export default function Studio() {
         </div>}
         {showGuide && <div className="guide">{"HOW TO WRITE YOUR PROMPT\n\nLine 1:  Title: your film's name\nLine 2:  Length: 60 min\n\nEvery spoken line, in script order, with the speaker in square brackets:\n[NARRATOR] It was Christmas Eve.\n[LILY] Come on! We have to go look!\n\nEverything else goes on its own lines: what the film looks like, the weather, the mood, the music, and which voice plays which character.\n\nExample:\nTitle: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nChristmas Eve night. Snow. Cold and crisp. Warm lights in the windows.\nVOICES: Doxy: Santa. Lily: Lily.\n\nThen add your photos, clips and voice files in box 4."}</div>}
         {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
+        {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
         </section>
         {simple && <section className="box" style={{ display: openRest ? undefined : "none" }}>
           <h3 className="bh">Development</h3>
@@ -1796,6 +1797,7 @@ export default function Studio() {
         <div className="lab">11 · EXTRAS</div>
         <div className="row">
           <button className="c on">Same faces every scene</button>
+          <Toggle on={freeMode} set={setFreeMode}>Free mode (no engine credit)</Toggle>
           <Toggle on={allRatios} set={setAllRatios}>Export 16:9 + 9:16 + square</Toggle>
           <Toggle on={credits} set={setCredits}>Credits at the end</Toggle>
           {fileBtn("mfs-logo", "image/*", async f => setLogo(await shrinkPhoto(await readAsDataURL(f), 512)), logo ? "My logo ✓" : "Add my logo")}
