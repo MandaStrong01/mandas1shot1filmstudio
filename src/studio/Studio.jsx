@@ -258,6 +258,48 @@ function stockQuery(text) {
 
 function wrapText(ctx, text, maxW) { const words = String(text).split(" "); const lines = []; let cur = ""; for (const w of words) { const n = cur ? cur + " " + w : w; if (ctx.measureText(n).width > maxW && cur) { lines.push(cur); cur = w; } else cur = n; } if (cur) lines.push(cur); return lines; }
 
+
+// Real stock clips behind the front page, from the app's own Pexels function (free licence).
+// If anything fails, nothing is shown and the drawn scenes stay as they are.
+const BG_QUERIES = ["cinematic ocean waves sunset", "woman walking city night lights", "aerial forest mist morning", "family laughing snow winter", "neon city rain night street", "child running field golden hour"];
+function BgVideos() {
+  const [urls, setUrls] = useState([]);
+  const [i, setI] = useState(0);
+  const [ok, setOk] = useState({});
+  const refs = useRef([]);
+  useEffect(() => {
+    let dead = false;
+    try {
+      const c = JSON.parse(localStorage.getItem("bgv1") || "null");
+      if (c && Array.isArray(c.u) && c.u.length && Date.now() - c.t < 6 * 864e5) { setUrls(c.u); return; }
+    } catch (e) {}
+    Promise.all(BG_QUERIES.map(q => {
+      const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 12000);
+      return fetch(SB + "pexels", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }), signal: ctl.signal })
+        .then(r => r.json()).then(d => (d && typeof d.url === "string" && /^https:\/\//.test(d.url)) ? d.url : null)
+        .catch(() => null).finally(() => clearTimeout(tm));
+    })).then(a => {
+      const u = [...new Set(a.filter(Boolean))];
+      if (dead || !u.length) return;
+      try { localStorage.setItem("bgv1", JSON.stringify({ t: Date.now(), u })); } catch (e) {}
+      setUrls(u);
+    });
+    return () => { dead = true; };
+  }, []);
+  useEffect(() => {
+    if (urls.length < 2) return;
+    const t = setInterval(() => setI(n => (n + 1) % urls.length), 8000);
+    return () => clearInterval(t);
+  }, [urls]);
+  useEffect(() => {
+    refs.current.forEach((v, k) => { if (!v) return; if (k === i) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); });
+  }, [i, urls, ok]);
+  if (!urls.length) return null;
+  return <div className="bvs" aria-hidden="true">{urls.map((u, k) =>
+    <video key={u} ref={el => (refs.current[k] = el)} src={u} muted loop playsInline autoPlay preload={Math.abs(k - i) <= 1 || (i === urls.length - 1 && k === 0) ? "auto" : "none"}
+      className={k === i && ok[k] ? "on" : ""} onCanPlay={() => setOk(o => (o[k] ? o : { ...o, [k]: true }))} onError={() => setOk(o => ({ ...o, [k]: false }))} />)}</div>;
+}
+
 const BG_CSS = `
 .bgx .bs1{background:linear-gradient(180deg,#0B1330,#2B3A67 50%,#C7855A 72%,#0C1626 73%)}.bgx .bs1 .ba{left:55%;top:52%;width:60px;height:60px;border-radius:50%;background:#F2B27A;filter:blur(5px);animation:bx_pls 5s ease-in-out infinite}
 .bgx .bs2{background:radial-gradient(circle at 70% 30%,#5B2AA8,#0A0620 60%)}.bgx .bs2 .ba{inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 60% 70%,#fff,transparent),radial-gradient(2px 2px at 80% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 35% 80%,#fff,transparent);animation:bx_str 10s linear infinite}.bgx .bs2 .bb{left:20%;top:38%;width:90px;height:90px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#FFB86B,#7A2E0E);box-shadow:0 0 40px #FF8A3D88;animation:bx_pls 6s ease-in-out infinite}
@@ -274,7 +316,7 @@ const BG_CSS = `
 @keyframes kb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 .vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%)}
-.bgx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}.bgx .bsc{position:absolute;inset:0;opacity:0;animation:bx_cyc 48s linear infinite,bx_kb 48s ease-in-out infinite}.bgx .bsc i{position:absolute}@keyframes bx_cyc{0%{opacity:0}3%{opacity:1}12.5%{opacity:1}15.5%{opacity:0}100%{opacity:0}}@keyframes bx_kb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.bvs{position:absolute;inset:0;z-index:1;background:transparent}.bvs video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;filter:saturate(.9) contrast(1.03)}.bvs video.on{opacity:1}.bvs:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,8,16,.6),rgba(6,8,16,.4) 40%,rgba(6,8,16,.75))}.bgx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}.bgx .bsc{position:absolute;inset:0;opacity:0;animation:bx_cyc 48s linear infinite,bx_kb 48s ease-in-out infinite}.bgx .bsc i{position:absolute}@keyframes bx_cyc{0%{opacity:0}3%{opacity:1}12.5%{opacity:1}15.5%{opacity:0}100%{opacity:0}}@keyframes bx_kb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 .bgx:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,12,.35),rgba(7,8,12,0) 40%,rgba(7,8,12,.55))}
 .bgx .grain{position:absolute;inset:0;opacity:.10;mix-blend-mode:overlay;z-index:1;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 .bgx .vig{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.5) 100%)}
@@ -1526,7 +1568,7 @@ export default function Studio() {
       <style>{`.hero h2{font-weight:300!important;letter-spacing:-.03em!important;font-size:clamp(40px,7.5vw,68px)!important;margin:0!important}.hero p{font-size:14px!important;color:var(--dim)!important;margin:10px auto 0!important;line-height:1.6!important}.hero{margin:30px 0 20px!important}.len{border:0!important;background:none!important;padding:8px 2px 0!important}.mini{padding:14px 0 16px;border-bottom:1px solid var(--line)}.wm{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:300;letter-spacing:-.02em;color:#f3ede2;color:var(--gold-l);margin:0 0 12px}.mr{display:flex;align-items:center;justify-content:center;gap:14px;font-size:13px;flex-wrap:wrap}.lk{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;opacity:.8;padding:4px 0;transition:opacity .2s,color .2s}.lk:hover{opacity:1;color:var(--gold)}.sub{background:linear-gradient(180deg,#f3dba3,#E6C98E 60%,#c9a45c);color:#000;border:0;border-radius:999px;padding:8px 18px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px rgba(230,201,142,.2);transition:box-shadow .2s,transform .2s}.sub:hover{box-shadow:0 4px 18px rgba(230,201,142,.35);transform:translateY(-1px)}.opts{display:flex;gap:20px;justify-content:center;margin:14px 0 6px}.opts button{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;letter-spacing:.03em;cursor:pointer;padding:6px 0;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}.opts button:hover{color:var(--gold);border-bottom-color:var(--gold)}.ft{text-align:center;font-size:11px;color:var(--dim);margin-top:40px;opacity:.6;letter-spacing:.04em}@media(max-width:640px){.mfs{padding-left:14px;padding-right:14px;padding-bottom:48px}.mini{align-items:center}.mr{width:100%;justify-content:center;gap:10px;flex-wrap:wrap}.sub{padding:9px 14px}.hero{margin-top:24px!important}.hero h2{font-size:clamp(36px,11vw,54px)!important}.opts{gap:8px 14px}.opts button{font-size:12px}.go{font-size:17px!important;padding:15px!important}.lab{margin-top:22px}}`}</style>
       <style>{`.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;align-items:start;margin-top:8px}.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}.bh{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:0 0 12px}.lab2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:16px 0 8px}.box .lab2:first-of-type{margin-top:0}.st{font-size:13px;color:var(--text);line-height:1.5;padding:4px 0}.chp{display:flex;flex-wrap:wrap;gap:8px}.chp span{border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px}.chp b{color:var(--dim);font-weight:500;margin-right:6px}.cast{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cast div{font-size:10px;letter-spacing:.05em;text-align:center;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis}.cast img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin-bottom:4px}.tri .opts{flex-wrap:wrap;gap:8px 14px}`}</style>
       <div className={"mfs" + (simple ? " nf" : "")} style={simple ? { maxWidth: 1180 } : undefined}>
-        {simple && <div className="bgx" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <div key={k} className={"bsc bs" + k} style={{ animationDelay: (k === 1 ? 0 : -(48 - (k - 1) * 6)) + "s" }}><i className="ba" /><i className="bb" /><i className="bc" /></div>)}<div className="grain" /><div className="vig" /></div>}
+        {simple && <div className="bgx" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <div key={k} className={"bsc bs" + k} style={{ animationDelay: (k === 1 ? 0 : -(48 - (k - 1) * 6)) + "s" }}><i className="ba" /><i className="bb" /><i className="bc" /></div>)}<BgVideos /><div className="grain" /><div className="vig" /></div>}
         {simple && <div>
           <div className="mini">
             <div className="wm">The 1 Prompt Film Studio</div>
