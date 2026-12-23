@@ -746,15 +746,17 @@ export default function Studio() {
   // IN SYNC: every spoken line is placed inside its own scene's time, so the right picture is on screen when it is said.
   // The film keeps its full length; between lines the music plays.
   async function syncedTrack(segs, plan) {
+    // Time limit: this step must never hang. If it runs over, the lines are spaced evenly or that line is skipped.
+    const inTime = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timed out")), ms))]);
     const SR = 16000; const good = segs.filter(x => x.blob); if (!good.length || !plan || !plan.nShots) return null;
     setStage("Putting every line in its scene…");
     const bufs = [];
-    for (const sg of segs) { let d = null; if (sg.blob) { try { const oc = new OfflineAudioContext(1, SR, SR); const b = await oc.decodeAudioData(await sg.blob.arrayBuffer()); const a = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const ch = b.getChannelData(c); for (let i = 0; i < a.length; i++) a[i] += ch[i] / b.numberOfChannels; } d = a; } catch (e) { } } if (d && d.length) { let pk = 0, sq = 0, cnt = 0; for (let i = 0; i < d.length; i++) { const x = Math.abs(d[i]); if (x > pk) pk = x; if (x > 0.02) { sq += x * x; cnt++; } } const rms = cnt > 200 ? Math.sqrt(sq / cnt) : 0; if (rms > 0 && pk > 0) { const g = Math.min(0.2 / rms, 0.95 / pk, 6); for (let i = 0; i < d.length; i++) d[i] *= g; } } bufs.push(d); }
+    for (const sg of segs) { let d = null; if (sg.blob) { try { const oc = new OfflineAudioContext(1, SR, SR); const b = await inTime(oc.decodeAudioData(await sg.blob.arrayBuffer()), 20000); const a = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const ch = b.getChannelData(c); for (let i = 0; i < a.length; i++) a[i] += ch[i] / b.numberOfChannels; } d = a; } catch (e) { } } if (d && d.length) { let pk = 0, sq = 0, cnt = 0; for (let i = 0; i < d.length; i++) { const x = Math.abs(d[i]); if (x > pk) pk = x; if (x > 0.02) { sq += x * x; cnt++; } } const rms = cnt > 200 ? Math.sqrt(sq / cnt) : 0; if (rms > 0 && pk > 0) { const g = Math.min(0.2 / rms, 0.95 / pk, 6); for (let i = 0; i < d.length; i++) d[i] *= g; } } bufs.push(d); }
     const sc = plan.scenes || []; let assign = null;
     if (sc.length > 1) {
       try {
         const ask = "Here are the scenes of a film, in order:\n" + sc.map((x, i) => (i + 1) + ". " + x).join("\n") + "\n\nHere are the film's spoken lines, in story order:\n" + segs.map((x, i) => (i + 1) + ". " + String(x.text).slice(0, 160)).join("\n") + "\n\nFor each spoken line, give the number of the scene it is spoken in. Lines are in story order, so the scene numbers never go down. Return ONLY a JSON array of " + segs.length + " numbers.";
-        const d = await proxyFetch({ model: "claude-sonnet-4-20250514", max_tokens: 4000, messages: [{ role: "user", content: ask }] });
+        const d = await inTime(proxyFetch({ model: "claude-sonnet-4-20250514", max_tokens: 4000, messages: [{ role: "user", content: ask }] }), 60000);
         const raw = (d && d.content ? d.content.filter(x => x.type === "text").map(x => x.text).join("") : "");
         const arr = JSON.parse(raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1));
         if (Array.isArray(arr) && arr.length === segs.length) assign = arr.map(n => Math.max(0, Math.min(sc.length - 1, (Number(n) || 1) - 1)));
