@@ -67,13 +67,14 @@ const GRADES = [
   { id: "natural", label: "Natural", tint: "rgba(0,0,0,0)", prompt: "natural colour grade" },
 ];
 const MOODS = [
-  { id: "ambient", label: "Cinematic ambient", url: "https://cdn.pixabay.com/audio/2022/01/18/audio_d0c6ff1bab.mp3" },
-  { id: "emotional", label: "Emotional piano", url: "https://cdn.pixabay.com/audio/2021/11/25/audio_00fa5593f3.mp3" },
-  { id: "epic", label: "Epic trailer", url: "https://cdn.pixabay.com/audio/2022/03/15/audio_c8c8a73467.mp3" },
-  { id: "uplifting", label: "Uplifting", url: "https://cdn.pixabay.com/audio/2022/05/27/audio_1808fbf07a.mp3" },
-  { id: "tension", label: "Suspense", url: "https://cdn.pixabay.com/audio/2022/03/10/audio_d1718ab41b.mp3" },
-  { id: "sad", label: "Melancholy", url: "https://cdn.pixabay.com/audio/2022/10/18/audio_31a1f6f2a6.mp3" },
-  { id: "action", label: "Action", url: "https://cdn.pixabay.com/audio/2022/11/22/audio_febc508520.mp3" },
+  { id: "bells", label: "Soft Christmas bells", url: "/music/bells.mp3" },
+  { id: "ambient", label: "Cinematic ambient", url: "/music/ambient.mp3" },
+  { id: "emotional", label: "Emotional piano", url: "/music/emotional.mp3" },
+  { id: "epic", label: "Epic trailer", url: "/music/epic.mp3" },
+  { id: "uplifting", label: "Uplifting", url: "/music/uplifting.mp3" },
+  { id: "tension", label: "Suspense", url: "/music/tension.mp3" },
+  { id: "sad", label: "Melancholy", url: "/music/sad.mp3" },
+  { id: "action", label: "Action", url: "/music/action.mp3" },
 ];
 // Built-in character voices for Santa's List: kids sound like kids, the fairy and Santa sound like themselves. They are made by the voice engine, not copied from an uploaded file.
 const BUILTIN_VOICE = { LILY: "ms_lily", MAX: "ms_max", HOLLY: "ms_holly", THOMAS: "ms_thomas", FIZZ: "ms_fizz", SANTA: "ms_santa" };
@@ -1228,8 +1229,8 @@ export default function Studio() {
       let mUrl = "";
       const xmasFilm = /christmas|santa|xmas|sleigh|north pole|santa'?s list|book of names/i.test(String(title || "") + " " + String(narr || "").slice(0, 4000) + " " + String(script || "").slice(0, 4000));
       if (musicMode === "mine" && mySong) mUrl = mySong.url;
-      else if (musicMode === "make") { try { setStage("MandaStrong Engine — composing your music…"); const u = await seRun({ kind: "music", prompt: (musicPrompt || (xmasFilm ? XMAS_MUSIC : (style + " " + kind + " score, " + (MOODS.find(m => m.id === mood) || MOODS[0]).label))) + (mGenre ? ", " + mGenre : "") + (tempo ? ", " + tempo.toLowerCase() + " tempo" : "") + ", instrumental", duration: 60 }, 6); const b = await toBlob(u); await dbPut(projectId.current + "_music", b, {}); mUrl = URL.createObjectURL(b); } catch (e) { setErr("Music: " + safeMsg(e) + ". Using the library track instead."); mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url); } }
-      else if (musicMode === "library" || musicMode === "pick") mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url);
+      else if (musicMode === "make") { try { setStage("MandaStrong Engine — composing your music…"); const u = await seRun({ kind: "music", prompt: (musicPrompt || (xmasFilm ? XMAS_MUSIC : (style + " " + kind + " score, " + (MOODS.find(m => m.id === mood) || MOODS[0]).label))) + (mGenre ? ", " + mGenre : "") + (tempo ? ", " + tempo.toLowerCase() + " tempo" : "") + ", instrumental", duration: 60 }, 6); const b = await toBlob(u); await dbPut(projectId.current + "_music", b, {}); mUrl = URL.createObjectURL(b); } catch (e) { setErr("Music: " + safeMsg(e) + ". Using the library track instead."); mUrl = await libraryMusic((MOODS.find(m => m.id === (musicMode === "library" && xmasFilm ? "bells" : mood)) || MOODS[0]).url); } }
+      else if (musicMode === "library" || musicMode === "pick") mUrl = await libraryMusic((MOODS.find(m => m.id === (musicMode === "library" && xmasFilm ? "bells" : mood)) || MOODS[0]).url);
       setMusicUrl(mUrl); setPct(24);
 
       // 3b — match your images to scenes and plan free stock for the rest
@@ -1628,14 +1629,14 @@ export default function Studio() {
         {simple && <div className="row" style={{ marginTop: 10, gap: 8, alignItems: "center" }}>
           <label htmlFor="mfs-files" className="b" style={{ display: "inline-block", cursor: "pointer" }}>UPLOAD IMAGES, CLIPS, VOICES &amp; FILES{(photos.length + clips.length + charRecs.length) ? " (" + (photos.length + clips.length + charRecs.length) + ")" : ""}</label>
           <button className={"c" + (musicOpen ? " on" : "")} onClick={() => setMusicOpen(v => !v)}>{musicMode === "mine" && mySong ? "MUSIC \u2713 " + mySong.name : musicMode === "pick" ? "MUSIC \u2713 " + (MOODS.find(m => m.id === mood) || MOODS[0]).label : musicMode === "make" ? "MUSIC \u2713 Made for your film" : "CHOOSE MUSIC"}</button>
+          {fileBtn("mfs-song-box", "audio/*,.mp3,.m4a,.wav", f => { setMySong({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setMusicMode("mine"); setMusicOpen(false); }, "UPLOAD MUSIC")}
         </div>}
         {simple && musicOpen && <div style={{ marginTop: 10 }}>
           <input className="in" type="search" placeholder="Search music" value={musicFind} onChange={e => setMusicFind(e.target.value)} />
           {MOODS.filter(m => m.label.toLowerCase().includes(musicFind.trim().toLowerCase())).map(m => <div key={m.id} className="row" style={{ marginTop: 8, alignItems: "center", gap: 8 }}>
             <button className={"c" + (musicMode === "pick" && mood === m.id ? " on" : "")} style={{ minWidth: 170 }} onClick={() => { setMood(m.id); setMusicMode("pick"); setMusicOpen(false); }}>{m.label}</button>
-            <audio controls preload="none" src={m.url} style={{ height: 32, flex: 1, minWidth: 180 }} onPlay={e => document.querySelectorAll("audio").forEach(a => { if (a !== e.currentTarget) a.pause(); })} />
+            <audio controls preload="metadata" src={m.url} style={{ height: 32, flex: 1, minWidth: 180 }} onPlay={e => document.querySelectorAll("audio").forEach(a => { if (a !== e.currentTarget) a.pause(); })} />
           </div>)}
-          <div className="row" style={{ marginTop: 10 }}>{fileBtn("mfs-song-one", "audio/*,.mp3,.m4a,.wav", f => { setMySong({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setMusicMode("mine"); setMusicOpen(false); }, "UPLOAD MY OWN MUSIC")}</div>
         </div>}
         {simple && addMsg && !showFiles && <div className="msg">{addMsg}</div>}
         <button className="go" style={{ marginTop: 10, display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); }}>SPLIT AND MAKE MY MOVIE</button>
@@ -1671,7 +1672,7 @@ export default function Studio() {
         {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
         {simple && (busy || designing || stage) && <div className="msg" role="status">{(busy || designing) && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}{scenes.length > 0 && <b style={{ display: "block", marginTop: 6 }}>{scenes.filter(x => x.url).length} of {scenes.length} scenes made</b>}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
         {simple && err && <div className="msg err">{err}</div>}
-        {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><button className={"c" + (lipSync ? " on" : "")} onClick={() => setLipSync(!lipSync)}>{lipSync ? "Lip sync ON" : "Lip sync OFF"}</button><button className={"c" + (subs ? " on" : "")} onClick={() => setSubs(!subs)}>{subs ? "Subtitles ON" : "Subtitles OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
+        {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (cleanVoice ? " on" : "")} onClick={() => setCleanVoice(!cleanVoice)}>{cleanVoice ? "Stereo ON" : "Stereo OFF"}</button><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><button className={"c" + (lipSync ? " on" : "")} onClick={() => setLipSync(!lipSync)}>{lipSync ? "Lip sync ON" : "Lip sync OFF"}</button><button className={"c" + (subs ? " on" : "")} onClick={() => setSubs(!subs)}>{subs ? "Subtitles ON" : "Subtitles OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
         </section>
 
         <div style={{ display: simple ? "none" : undefined }}>
