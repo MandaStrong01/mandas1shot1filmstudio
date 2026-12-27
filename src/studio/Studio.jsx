@@ -454,7 +454,7 @@ export default function Studio() {
   const [spoken, setSpoken] = useState(() => load("spoken", "English"));
   const [subs, setSubs] = useState(false);
   const [dubs, setDubs] = useState(() => load("dubs", []));
-  const [musicMode, setMusicMode] = useState(() => load("musicMode", "library")); // library | make | mine | off
+  const [musicMode, setMusicMode] = useState(() => { const m = load("musicMode", "library"); return m === "make" ? "library" : m; }); // library | make | mine | off
   const [mood, setMood] = useState(() => load("mood", "ambient"));
   const [musicPrompt, setMusicPrompt] = useState(() => load("musicPrompt", ""));
   const [style, setStyle] = useState(() => load("style", "Cinematic"));
@@ -1228,7 +1228,7 @@ export default function Studio() {
       let mUrl = "";
       const xmasFilm = /christmas|santa|xmas|sleigh|north pole|santa'?s list|book of names/i.test(String(title || "") + " " + String(narr || "").slice(0, 4000) + " " + String(script || "").slice(0, 4000));
       if (musicMode === "mine" && mySong) mUrl = mySong.url;
-      else if (musicMode === "make" || (musicMode === "library" && xmasFilm)) { try { setStage("MandaStrong Engine — composing your music…"); const u = await seRun({ kind: "music", prompt: (musicPrompt || (xmasFilm ? XMAS_MUSIC : (style + " " + kind + " score, " + (MOODS.find(m => m.id === mood) || MOODS[0]).label))) + (mGenre ? ", " + mGenre : "") + (tempo ? ", " + tempo.toLowerCase() + " tempo" : "") + ", instrumental", duration: 60 }, 6); const b = await toBlob(u); await dbPut(projectId.current + "_music", b, {}); mUrl = URL.createObjectURL(b); } catch (e) { setErr("Music: " + safeMsg(e) + ". Using the library track instead."); mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url); } }
+      else if (musicMode === "make") { try { setStage("MandaStrong Engine — composing your music…"); const u = await seRun({ kind: "music", prompt: (musicPrompt || (xmasFilm ? XMAS_MUSIC : (style + " " + kind + " score, " + (MOODS.find(m => m.id === mood) || MOODS[0]).label))) + (mGenre ? ", " + mGenre : "") + (tempo ? ", " + tempo.toLowerCase() + " tempo" : "") + ", instrumental", duration: 60 }, 6); const b = await toBlob(u); await dbPut(projectId.current + "_music", b, {}); mUrl = URL.createObjectURL(b); } catch (e) { setErr("Music: " + safeMsg(e) + ". Using the library track instead."); mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url); } }
       else if (musicMode === "library" || musicMode === "pick") mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url);
       setMusicUrl(mUrl); setPct(24);
 
@@ -1631,7 +1631,6 @@ export default function Studio() {
         </div>}
         {simple && musicOpen && <div style={{ marginTop: 10 }}>
           <input className="in" type="search" placeholder="Search music" value={musicFind} onChange={e => setMusicFind(e.target.value)} />
-          {"made for your film christmas".includes(musicFind.trim().toLowerCase()) && <div className="row" style={{ marginTop: 8, alignItems: "center" }}><button className={"c" + (musicMode === "make" ? " on" : "")} onClick={() => { setMusicMode("make"); setMusicOpen(false); }}>Made for your film (may use credit)</button></div>}
           {MOODS.filter(m => m.label.toLowerCase().includes(musicFind.trim().toLowerCase())).map(m => <div key={m.id} className="row" style={{ marginTop: 8, alignItems: "center", gap: 8 }}>
             <button className={"c" + (musicMode === "pick" && mood === m.id ? " on" : "")} style={{ minWidth: 170 }} onClick={() => { setMood(m.id); setMusicMode("pick"); setMusicOpen(false); }}>{m.label}</button>
             <audio controls preload="none" src={m.url} style={{ height: 32, flex: 1, minWidth: 180 }} onPlay={e => document.querySelectorAll("audio").forEach(a => { if (a !== e.currentTarget) a.pause(); })} />
