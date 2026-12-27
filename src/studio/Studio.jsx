@@ -887,7 +887,7 @@ export default function Studio() {
   };
   const [showLogin, setShowLogin] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
-  const [simple, setSimple] = useState(() => load("simple", true)); // one-box view: one prompt, your files, one button
+  const [simple, setSimple] = useState(true); // one-box view: one prompt, your files, one button
   useEffect(() => { try { localStorage.setItem("mfs_simple", JSON.stringify(simple)); } catch (e) { } }, [simple]);
   const fixEnc = t => { try { return ((String(t).match(/%(?:20|0A|5B|5D|27)/gi) || []).length >= 3) ? decodeURIComponent(String(t).replace(/\+/g, " ")) : t; } catch (e) { try { return String(t).replace(/%0A/gi, "\n").replace(/%20/g, " ").replace(/%5B/gi, "[").replace(/%5D/gi, "]").replace(/%27/g, "'"); } catch (e2) { return t; } } };
   const [onePrompt, setOnePrompt] = useState(""); const [autoMake, setAutoMake] = useState(false);
@@ -1629,7 +1629,7 @@ export default function Studio() {
           <input type="range" className="rng" min={0} max={180} step={1} value={minutes} onChange={e => setMinutes(Number(e.target.value))} />
           <div className="ticks"><span>0</span><span>1 hr</span><span>2 hr</span><span>3 hr</span></div>
         </div>}
-        <div className={simple ? "opts" : undefined} style={simple ? undefined : { display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
+        {!simple && <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap" }}>
           {simple ? <button onClick={() => setSimple(false)}>Advanced controls</button> : <button className="b s" onClick={() => setSimple(true)}>RETURN TO ONE PROMPT</button>}
           {simple && <button onClick={() => setShowFiles(v => !v)}>{showFiles ? "Hide footage & voices" : "Footage & voices" + ((photos.length + clips.length + charRecs.length) ? " (" + (photos.length + clips.length + charRecs.length) + ")" : "")}</button>}
           <button className="b" style={{ display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); setAddMsg(n ? "Split into the boxes below. " + n + " spoken lines." : "No [NAME] lines found. Put each spoken line as [NAME] line."); }}>SPLIT INTO THE BOXES ONLY</button>
@@ -1638,10 +1638,7 @@ export default function Studio() {
           {(simple ? <button onClick={reVoice}>Re-voice my film</button> : <button className="b s" onClick={reVoice}>RE-VOICE MY FILM</button>)}
           {(!busy && !designing && (!simple || scenes.length > 0)) && (simple ? <button onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>Lip sync test</button> : <button className="b" onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>LIP SYNC TEST</button>)}
           {(!busy && !designing) && (simple ? <button onClick={goProjects}>My Projects</button> : <button className="b s" onClick={goProjects}>MY PROJECTS</button>)}
-        </div>
-        {rvMsg && <div className="msg" style={{ marginTop: 6 }}>{rvMsg}</div>}
-        {lsTest && lsTest.msg && <div className="msg" style={{ marginTop: 6 }}>{lsTest.msg}</div>}
-        {lsTest && lsTest.url && <video src={lsTest.url} controls playsInline style={{ width: "100%", maxWidth: 520, marginTop: 8, borderRadius: 8 }} />}
+        </div>}
         {showGuide && <div className="guide" style={{ whiteSpace: "normal" }}>
           <div style={{ fontWeight: 600, marginBottom: 8 }}>FILL IN WHAT YOU KNOW. LEAVE THE REST TO THE ENGINE.</div>
           <div style={{ display: "grid", gap: 8 }}>
@@ -1881,9 +1878,15 @@ export default function Studio() {
             <button className="b s" onClick={() => runExport("trailer")} disabled={!ready.length || exp.busy}>TRAILER 30s + 60s</button>
             <button className="b s" onClick={poster} disabled={!ready.length}>POSTER</button>
             <button className="b s" onClick={packFiles} disabled={!ready.length}>PACK FILM FILES (.zip)</button>
+            {simple && <button className="b s" onClick={reVoice}>RE-VOICE MY FILM</button>}
+            {simple && <button className="b s" onClick={goProjects}>MY PROJECTS</button>}
+            {simple && !busy && !designing && scenes.length > 0 && <button className="b s" onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>LIP SYNC TEST</button>}
             {exp.busy && <button className="b s" onClick={() => { stopExp.current = true; }}>STOP</button>}
           </div>
         </div>
+        {rvMsg && <div className="msg" style={{ marginTop: 6 }}>{rvMsg}</div>}
+        {lsTest && lsTest.msg && <div className="msg" style={{ marginTop: 6 }}>{lsTest.msg}</div>}
+        {lsTest && lsTest.url && <video src={lsTest.url} controls playsInline style={{ width: "100%", maxWidth: 520, marginTop: 8, borderRadius: 8 }} />}
         {(exp.busy || exp.msg) && <div className="msg">{exp.busy && <div className="livebox"><canvas ref={pvRef} /><span className="livetag">● LIVE</span></div>}<div className="prow">{exp.busy && <span className="spin" aria-hidden="true" />}<span>{exp.msg}</span></div><div className="pb"><i style={{ width: exp.pct + "%" }} /></div></div>}
         {packMsg && <div className="msg">{packMsg}</div>}
         {(join.busy || join.msg) && <div className="msg">{join.msg}<div className="pb"><i style={{ width: join.pct + "%" }} /></div></div>}
