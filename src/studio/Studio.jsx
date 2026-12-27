@@ -1368,7 +1368,7 @@ export default function Studio() {
       ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H);
       if (subs && !opts.trailer) { const c = caps.find(x => tSec >= x.start && tSec < x.end); if (c) { ctx.font = "600 " + Math.round(H * 0.036) + "px Inter, sans-serif"; ctx.textAlign = "center"; const lines = wrapText(ctx, c.text, W * 0.86); lines.forEach((ln, k) => { const y = H * 0.92 - (lines.length - 1 - k) * H * 0.048; ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,.8)"; ctx.strokeText(ln, W / 2, y); ctx.fillStyle = "#fff"; ctx.fillText(ln, W / 2, y); }); } }
       if (logoImg) { const lw = W * 0.1, lh = lw * logoImg.height / logoImg.width; ctx.globalAlpha = 0.8; ctx.drawImage(logoImg, W - lw - W * 0.03, H * 0.03, lw, lh); ctx.globalAlpha = 1; }
-      if (watermark && plan === "starter") { ctx.font = Math.round(H * 0.03) + "px Inter"; ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.textAlign = "left"; ctx.fillText("The 1 Prompt Film Studio", W * 0.03, H * 0.96); }
+      if (watermark && plan === "starter") { ctx.font = Math.round(H * 0.03) + "px Inter"; ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.textAlign = "left"; ctx.fillText("One Prompt Film Studio", W * 0.03, H * 0.96); }
       showPv();
     };
     const card = (lines, big) => { ctx.fillStyle = "#0E0F12"; ctx.fillRect(0, 0, W, H); ctx.textAlign = "center"; ctx.fillStyle = "#E6C98E"; ctx.font = Math.round(H * (big ? 0.11 : 0.06)) + "px Inter, sans-serif"; ctx.fillText(lines[0] || "", W / 2, H * 0.42); ctx.fillStyle = "#F3EDE2"; ctx.font = Math.round(H * 0.032) + "px Inter, sans-serif"; lines.slice(1).forEach((l, k) => ctx.fillText(l, W / 2, H * 0.55 + k * H * 0.05)); showPv(); };
@@ -1402,7 +1402,7 @@ export default function Studio() {
       if (endEl) try { endEl.play(); } catch (e) { }
       const names = creditNames.split("\n").map(s => s.trim()).filter(Boolean);
       const cEnd = Date.now() + Math.max(6000, names.length * 1500 + 4000);
-      while (Date.now() < cEnd && !stopExp.current) { card([title || "The End", ...names.slice(0, 8), "Made with The 1 Prompt Film Studio"]); await sleep(33); }
+      while (Date.now() < cEnd && !stopExp.current) { card([title || "The End", ...names.slice(0, 8), "Made with One Prompt Film Studio"]); await sleep(33); }
     }
     if (opts.trailer && title) { const e2 = Date.now() + 2500; while (Date.now() < e2) { card([title, "Coming soon"], true); await sleep(33); } }
     try { nEl && nEl.pause(); tEl && tEl.pause(); endEl && endEl.pause(); bed && bed.stop(); } catch (e) { }
@@ -1535,7 +1535,7 @@ export default function Studio() {
     const file = new File([f.blob], nm, { type: f.blob.type || "application/octet-stream" });
     await shareOrDownload(file, f.url);
   };
-  const shareFilm = async () => { const f = exp.files[0]; if (f) return saveFile(f); try { await navigator.share({ title: title || "My film", text: "Made with The 1 Prompt Film Studio", url: location.origin }); } catch (e) { } };
+  const shareFilm = async () => { const f = exp.files[0]; if (f) return saveFile(f); try { await navigator.share({ title: title || "My film", text: "Made with One Prompt Film Studio", url: location.origin }); } catch (e) { } };
   const poster = async () => {
     const s = ready[Math.floor(ready.length / 2)]; if (!s) return;
     const [W, H] = sizeFor(ratio === "16:9" ? "9:16" : ratio, "1080p"); const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
@@ -1573,7 +1573,7 @@ export default function Studio() {
         {simple && <div className="bgx" aria-hidden="true">{[1, 2, 3, 4, 5, 6, 7, 8].map(k => <div key={k} className={"bsc bs" + k} style={{ animationDelay: (k === 1 ? 0 : -(48 - (k - 1) * 6)) + "s" }}><i className="ba" /><i className="bb" /><i className="bc" /></div>)}<BgVideos /><div className="grain" /><div className="vig" /></div>}
         {simple && <div>
           <div className="mini">
-            <div className="wm">The 1 Prompt Film Studio</div>
+            <div className="wm">One Prompt Film Studio</div>
             <div className="mr">{user ? <><span style={{ opacity: .7 }}>{user.email}</span><button className="lk" onClick={logOut}>Log out</button></> : <button className="lk" onClick={() => setShowLogin(v => !v)}>Log in</button>}<button className="lk" onClick={() => { const em = (user && user.email) || email; window.open(TOPUP_LINK + (em ? "?prefilled_email=" + encodeURIComponent(em) : ""), "_blank", "noopener"); }}>Buy extra usage</button>{!subActive && <button className="lk" onClick={() => { const em = (user && user.email) || email; window.open(SUB_LINK + (em ? "?prefilled_email=" + encodeURIComponent(em) : ""), "_blank", "noopener"); }} style={{ color: "#fff", opacity: .95, border: "1px solid rgba(255,255,255,.55)", borderRadius: 999, padding: "6px 14px", fontSize: 12, letterSpacing: ".04em" }}>7-day free trial</button>}<button className="sub" onClick={() => { const em = (user && user.email) || email; window.open(SUB_LINK + (em ? "?prefilled_email=" + encodeURIComponent(em) : ""), "_blank", "noopener"); }}>Subscribe · $50/month</button></div>
           </div>
           {!user && showLogin && <div style={{ marginTop: 8 }}><div className="login">
@@ -1586,7 +1586,7 @@ export default function Studio() {
         {!simple && <div>
         <div className="top" style={{ justifyContent: "center", flexDirection: "column", alignItems: "center", textAlign: "center", paddingBottom: 18 }}>
           <div className="eng" style={{ marginBottom: 8 }}>POWERED BY THE MANDASTRONG ENGINE</div>
-          <h1 className="brand" style={{ fontSize: "clamp(26px,4.4vw,38px)", margin: 0, textAlign: "center", color: "var(--gold-l)" }}>The 1 Prompt Film Studio</h1>
+          <h1 className="brand" style={{ fontSize: "clamp(26px,4.4vw,38px)", margin: 0, textAlign: "center", color: "var(--gold-l)" }}>One Prompt Film Studio</h1>
         </div>
 
         {user ? (
@@ -1947,7 +1947,7 @@ export default function Studio() {
           </div>
         </div>}
         {pendingSave && <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.75)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}><div style={{ background: "#111", border: "1px solid #c9a64a", borderRadius: 8, padding: 20, maxWidth: 420, width: "100%", textAlign: "center" }}><div style={{ color: "#f3e6c0", fontWeight: 700, marginBottom: 6 }}>{pendingSave.file.name}</div><div style={{ color: "#bba", fontSize: 13, marginBottom: 14 }}>Your file is ready. Tap Save, then choose where to keep it.</div><button className="b g" style={{ width: "100%" }} onClick={async () => { const p = pendingSave; setPendingSave(null); try { await navigator.share({ files: [p.file], title: p.file.name }); } catch (e) { if (!(e && e.name === "AbortError")) { const a = document.createElement("a"); a.href = p.url || URL.createObjectURL(p.file); a.download = p.file.name; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1500); } } }}>SAVE</button><button className="b s" style={{ width: "100%", marginTop: 8 }} onClick={() => setPendingSave(null)}>Cancel</button></div></div>}
-        <div className="ft">{simple ? "Powered by the MandaStrong Engine" : "The 1 Prompt Film Studio · Powered by the MandaStrong Engine"}</div>
+        <div className="ft">{simple ? "Powered by the MandaStrong Engine" : "One Prompt Film Studio · Powered by the MandaStrong Engine"}</div>
       </div>
     </div>
   );
