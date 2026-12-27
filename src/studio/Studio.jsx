@@ -1652,18 +1652,10 @@ export default function Studio() {
         {showGuide && <div className="guide">{"HOW TO WRITE YOUR PROMPT\n\nLine 1:  Title: your film's name\nLine 2:  Length: 60 min\n\nEvery spoken line, in script order, with the speaker in square brackets:\n[NARRATOR] It was Christmas Eve.\n[LILY] Come on! We have to go look!\n\nEverything else goes on its own lines: what the film looks like, the weather, the mood, the music, and which voice plays which character.\n\nExample:\nTitle: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nChristmas Eve night. Snow. Cold and crisp. Warm lights in the windows.\nVOICES: Doxy: Santa. Lily: Lily.\n\nThen add your photos, clips and voice files in box 4."}</div>}
         {simple && !busy && !designing && scenes.length > 0 && scenes.some(x => !x.url) && <button className="go" style={{ marginTop: 10 }} onClick={carryOn}>CONTINUE MY FILM</button>}
         {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
+        {simple && (busy || designing || stage) && <div className="msg" role="status">{(busy || designing) && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}{scenes.length > 0 && <b style={{ display: "block", marginTop: 6 }}>{scenes.filter(x => x.url).length} of {scenes.length} scenes made</b>}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
+        {simple && err && <div className="msg err">{err}</div>}
         {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
         </section>
-        {simple && <section className="box" style={{ display: openRest ? undefined : "none" }}>
-          <h3 className="bh">Development</h3>
-          <div className="lab2">Writing your film</div>
-          <div className="st">{(designing || busy) && stage ? stage : "Your film is written here once you press MAKE MY MOVIE."}</div>
-          {(designing || busy) && <div className="pb"><i style={{ width: pct + "%" }} /></div>}
-          <div className="lab2">Settings are completed from your idea</div>
-          {(() => { const ch = [["Genre", genre], ["Audience", audience], ["Animation", toon], ["Camera", camera], ["Pace", pace], ["Place", place], ["Music", mGenre], ["Tempo", tempo], ["Length", minutes >= 60 ? Math.floor(minutes / 60) + " hr" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min"]].filter(x => x[1]); return <div className="chp">{ch.map(x => <span key={x[0]}><b>{x[0]}</b>{x[1]}</span>)}</div>; })()}
-          <div className="lab2">Cast created from your idea</div>
-          {photos.length ? <div className="cast">{photos.slice(0, 8).map((q, i) => <div key={i}><img src={q.dataUrl} alt="" />{String(q.name || "").replace(/\.[a-z0-9]+$/i, "").replace(/^\d+[_\- ]*/, "").replace(/_+/g, " ")}</div>)}</div> : <div className="st">Character pictures appear here. Add your own below, or the engine makes them from your idea.</div>}
-        </section>}
 
         <div style={{ display: simple ? "none" : undefined }}>
         <div className="lab">1 · WHAT ARE YOU MAKING?</div>
@@ -1721,7 +1713,7 @@ export default function Studio() {
         <textarea id="mfs-script" className="ta" value={script} onChange={e => setScript(e.target.value)} placeholder={"Paste your directions here: length, footage order, weather, sound, description, and who uses which voice.\nExample:\nDOXY'S VOICE:\nSanta: older man. Deeper, warm.\nLILY'S VOICE:\nLily: girl, age 10.\nThe engine builds the scenes and gives each character their voice from this."} />
 
         </div>
-        <section className={simple ? "box" : undefined} style={simple && !openRest && !showFiles ? { display: "none" } : undefined}>
+        <section className={simple ? "box" : undefined} style={simple && !showFiles ? { display: "none" } : undefined}>
         {simple && <h3 className="bh">Voices and Production</h3>}
         {simple && (() => { const spk = Array.from(new Set((narr.match(/^\s*\[([^\]\n]{1,30})\]/gm) || []).map(s => s.replace(/[\[\]]/g, "").trim().toUpperCase()))).slice(0, 12); return <div>
           <div className="lab2">Characters and voices</div>
@@ -1833,8 +1825,6 @@ export default function Studio() {
 
         </div>
         </div>
-        {simple && (busy || stage) && <div className="msg">{busy && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
-        {simple && err && <div className="msg err">{err}</div>}
         </section>
         </div>
 
@@ -1856,7 +1846,7 @@ export default function Studio() {
         {!simple && (busy || stage) && <div className="msg">{busy && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
         {!simple && err && <div className="msg err">{err}</div>}
 
-        <div style={{ display: simple && !(busy || done || scenes.length > 0 || exp.files.length > 0) ? "none" : undefined }}>
+        <div>
         <div className="lab">{simple ? "YOUR FILM" : "12 · PREVIEW"}</div>
         {exp.files.length > 0 && !exp.busy && exp.files[0].url && <div style={{ marginBottom: 14 }}><div className="lab">FINISHED FILM · ONE FILE, PLAYS FROM START TO END</div><video key={exp.files[0].url} controls playsInline preload="metadata" src={exp.files[0].url} style={{ width: "100%", maxHeight: 640, background: "#000", borderRadius: 3 }} /><div className="msg">This is the joined film you will download. The scene preview below is only a check while the film is being made.</div></div>}
         <div className="out">
@@ -1896,7 +1886,7 @@ export default function Studio() {
         {(exp.files.length > 0 || join.urls.length > 0 || (done && !busy && savedFilms.length > 0 && !exp.busy && !join.busy)) && (() => { const f = exp.files[0] || (savedFilms[0] && { blob: savedFilms[0].blob, name: savedFilms[0].name, url: URL.createObjectURL(savedFilms[0].blob) }); const nm = (title && title.trim()) || (f && f.name) || (join.fileName || "My film"); const go = () => { if (exp.files[0]) saveFile(exp.files[0]); else if (join.urls.length > 0) getJoined(); else if (f) saveFile(f); }; return <div style={{ marginTop: 14, padding: 20, borderRadius: "var(--radius)", background: "linear-gradient(135deg,#f3dba3,#E6C98E)", color: "#000", textAlign: "center", boxShadow: "0 4px 32px rgba(230,201,142,.4)" }}><div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".12em", textTransform: "uppercase" }}>Your film is ready</div><div style={{ fontSize: 22, fontWeight: 700, margin: "8px 0 14px", wordBreak: "break-word" }}>{nm}</div><button onClick={go} style={{ width: "100%", padding: "16px 10px", fontSize: 17, fontWeight: 700, border: "none", borderRadius: "var(--radius-s)", background: "#000", color: "#ffd45e", cursor: "pointer", transition: "transform .15s" }}>⬇ PRESS HERE TO SAVE YOUR FILM</button></div>; })()}
         {exp.files.length > 0 && <div className="row" style={{ marginTop: 8 }}>{exp.files.map(f => <button key={f.name} className="b s" onClick={() => saveFile(f)}>⬇ {f.name}</button>)}</div>}
 
-        <div className="tl" id="mfs-projects">
+        <div className="tl" id="mfs-projects" style={{ display: simple && !projects.length ? "none" : undefined }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)", marginBottom: 6 }}>MY PROJECTS · EVERY FILM IS KEPT · TAP OPEN TO GO BACK</div>
           {projects.length === 0 ? <div className="msg">No projects yet. Every film you make is kept here automatically.</div> :
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{projects.map(p => <div key={p.id} className="row" style={{ alignItems: "center" }}>
@@ -1906,7 +1896,7 @@ export default function Studio() {
             </div>)}</div>}
         </div>
 
-        <div className="tl">
+        <div className="tl" style={{ display: simple && !savedFilms.length && !scenes.length ? "none" : undefined }}>
           <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)", marginBottom: 6 }}>MY SAVED FILMS · TAP TO SAVE TO PHOTOS OR FILES</div>
           <label className="b s" style={{ display: "inline-block", marginBottom: 8, cursor: "pointer" }}>Load a film from my device<input type="file" accept="video/*,.mp4,.webm,.mov" style={{ display: "none" }} onChange={e => { importFilm(e.target.files); e.target.value = ""; }} /></label>
           {savedFilms.length === 0 ? <div className="msg">No film saved yet. When your film is ready, a bright gold box appears above with its name and a button to press.</div> :
@@ -1916,7 +1906,7 @@ export default function Studio() {
             </div>)}</div>}
         </div>
 
-        <div className="tl">
+        <div className="tl" style={{ display: simple && !scenes.length ? "none" : undefined }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".08em", color: "var(--gold)" }}>TIMELINE · REDO OR REMOVE ANY SCENE</span>
             {done && <button className="c" onClick={newFilm}>Start a new film</button>}
