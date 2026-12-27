@@ -1618,6 +1618,11 @@ export default function Studio() {
         {simple && <h3 className="bh">Your Idea</h3>}
         {!simple && <div className="lab">ONE PROMPT — PUT EVERYTHING IN ONE BOX</div>}
         <textarea className="ta op" value={onePrompt} onChange={e => setOnePrompt(fixEnc(e.target.value))} placeholder={simple ? "Enter your idea, then press MAKE MY MOVIE. A few sentences is enough. The script, settings, cast and voices are created from your idea. Your own pictures, clips and voices are optional and can be added afterwards.\n\nOr enter a full prompt, script and voices:\n\nPROMPT: describe your film: story, look, camera, light, weather, sound, length and clip length (e.g. 60 min, 60 seconds per clip).\nSCRIPT: every spoken line with the speaker in [BRACKETS].\nVOICES: who uses which voice, e.g. DOXY'S VOICE: Santa, Max.\n\nThe settings fill themselves in from your words." : "Title: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nEverything else (directions, description, voices) goes on its own lines."} />
+        {simple && <div className="row" style={{ marginTop: 10, gap: 8, alignItems: "center" }}>
+          <label htmlFor="mfs-files" className="b" style={{ display: "inline-block", cursor: "pointer" }}>UPLOAD IMAGES, CLIPS, VOICES &amp; FILES{(photos.length + clips.length + charRecs.length) ? " (" + (photos.length + clips.length + charRecs.length) + ")" : ""}</label>
+          {fileBtn("mfs-song-one", "audio/*,.mp3,.m4a,.wav", f => { setMySong({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setMusicMode("mine"); }, mySong ? "MUSIC \u2713 " + mySong.name : "UPLOAD MUSIC")}
+        </div>}
+        {simple && addMsg && !showFiles && <div className="msg">{addMsg}</div>}
         <button className="go" style={{ marginTop: 10, display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); }}>SPLIT AND MAKE MY MOVIE</button>
         {simple && <div className="len">
           <div className="lenTop"><span>FILM LENGTH</span><b>{minutes >= 60 ? Math.floor(minutes / 60) + " hr" + (minutes % 60 ? " " + (minutes % 60) + " min" : "") : minutes + " min"}</b></div>
