@@ -329,7 +329,10 @@ const BG_CSS = `
 .nf .ta{background:transparent;border:none;box-shadow:none;font-size:20px;min-height:84px;padding:6px 2px}.nf .ta:focus{border:none;box-shadow:none}.nf .ta::placeholder{color:rgba(255,255,255,.5)}.nf .op{box-shadow:none!important}
 .nf .go{background:#fff!important;color:#0B0B10!important;border-radius:999px;box-shadow:none!important;font-weight:700;padding:15px 32px}.nf .go:hover:not(:disabled){box-shadow:0 10px 30px rgba(255,255,255,.25)!important}
 .nf input[type=range]{accent-color:#fff}.nf .lenTop b{color:#fff}.nf .c.on{background:#fff;color:#000;border-color:#fff}.nf .pb i{background:#fff!important}.nf .wm{font-weight:800}.nf .sub{background:#fff!important;color:#0B0B10!important;box-shadow:none!important}.nf .lk{color:#fff}
-`;
+.nf{--gold:#E6C98E;--gold-d:#c9a45c;--gold-l:#E6C98E;--bg:#000;--line:rgba(123,63,191,.6);--line2:#7B3FBF;--dim:#D9D3E6;--text:#fff;background:none!important}
+.nf .hero h2,.nf .wm,.nf .bh,.nf .lenTop b{color:#E6C98E!important}.nf .box{background:rgba(0,0,0,.72);border:2px solid #7B3FBF;box-shadow:0 0 34px rgba(123,63,191,.35)}.nf .tri{max-width:820px}.nf .ta::placeholder{color:rgba(255,255,255,.6)}
+.nf .go{background:#E6C98E!important;color:#000!important}.nf .go:hover:not(:disabled){box-shadow:0 10px 30px rgba(230,201,142,.3)!important}.nf button.c,.nf label.c,.nf label.b,.nf button.b{background:#7B3FBF!important;color:#fff!important;border-color:#7B3FBF!important}.nf button.c.on,.nf .sub{background:#E6C98E!important;color:#000!important;border-color:#E6C98E!important}
+.nf input[type=range]{accent-color:#E6C98E}.nf .pb i{background:#E6C98E!important}`;
 const CSS = `
 :root{--bg:#0E0F12;--panel:#161821;--panel2:#1a1c26;--line:#2a2d3a;--line2:#363a4c;--gold:#E6C98E;--gold-d:#c9a45c;--gold-l:#fff3c9;--text:#F3EDE2;--dim:#A8A0B0;--radius:10px;--radius-s:6px;--shadow:0 2px 12px rgba(0,0,0,.4);--shadow-g:0 0 24px rgba(230,201,142,.12)}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
