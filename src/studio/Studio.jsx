@@ -1656,7 +1656,7 @@ export default function Studio() {
         {simple && <button className="go" onClick={() => { if (simple && onePrompt.trim()) { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); } else makeMovie(); }} disabled={busy || designing}>{designing ? "WRITING YOUR FILM…" : busy ? "MAKING YOUR MOVIE…" : "MAKE MY MOVIE"}</button>}
         {simple && (busy || designing || stage) && <div className="msg" role="status">{(busy || designing) && <span className="spin" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle", marginRight: 10 }} />}{stage}{scenes.length > 0 && <b style={{ display: "block", marginTop: 6 }}>{scenes.filter(x => x.url).length} of {scenes.length} scenes made</b>}<div className="pb"><i style={{ width: pct + "%" }} /></div></div>}
         {simple && err && <div className="msg err">{err}</div>}
-        {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
+        {simple && <div className="row" style={{ marginTop: 8 }}><button className={"c" + (freeMode ? " on" : "")} onClick={() => setFreeMode(v => !v)}>{freeMode ? "Free mode ON — no engine credit" : "Free mode OFF"}</button><button className={"c" + (lipSync ? " on" : "")} onClick={() => setLipSync(!lipSync)}>{lipSync ? "Lip sync ON" : "Lip sync OFF"}</button><span className="msg" style={{ margin: 0 }}>Free mode makes every scene from your own pictures, clips and free stock footage. No engine credit is spent.</span></div>}
         </section>
 
         <div style={{ display: simple ? "none" : undefined }}>
@@ -1880,7 +1880,6 @@ export default function Studio() {
             <button className="b s" onClick={packFiles} disabled={!ready.length}>PACK FILM FILES (.zip)</button>
             {simple && <button className="b s" onClick={reVoice}>RE-VOICE MY FILM</button>}
             {simple && <button className="b s" onClick={goProjects}>MY PROJECTS</button>}
-            {simple && !busy && !designing && scenes.length > 0 && <button className="b s" onClick={lipTest} disabled={!!(lsTest && lsTest.busy)}>LIP SYNC TEST</button>}
             {exp.busy && <button className="b s" onClick={() => { stopExp.current = true; }}>STOP</button>}
           </div>
         </div>
