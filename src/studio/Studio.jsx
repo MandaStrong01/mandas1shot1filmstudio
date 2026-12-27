@@ -583,6 +583,8 @@ export default function Studio() {
   };
   const clearTail = async () => { setTail(null); try { const db = await idb(); const tx = db.transaction("f", "readwrite"); tx.objectStore("f").delete("mfs_tail"); } catch (e) { } };
   const [mySong, setMySong] = useState(null);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicFind, setMusicFind] = useState("");
   const [endSong, setEndSong] = useState(null);
   const [logo, setLogo] = useState(null);   // dataUrl
   const [over, setOver] = useState(false);
@@ -1222,7 +1224,7 @@ export default function Studio() {
       const xmasFilm = /christmas|santa|xmas|sleigh|north pole|santa'?s list|book of names/i.test(String(title || "") + " " + String(narr || "").slice(0, 4000) + " " + String(script || "").slice(0, 4000));
       if (musicMode === "mine" && mySong) mUrl = mySong.url;
       else if (musicMode === "make" || (musicMode === "library" && xmasFilm)) { try { setStage("MandaStrong Engine — composing your music…"); const u = await seRun({ kind: "music", prompt: (musicPrompt || (xmasFilm ? XMAS_MUSIC : (style + " " + kind + " score, " + (MOODS.find(m => m.id === mood) || MOODS[0]).label))) + (mGenre ? ", " + mGenre : "") + (tempo ? ", " + tempo.toLowerCase() + " tempo" : "") + ", instrumental", duration: 60 }, 6); const b = await toBlob(u); await dbPut(projectId.current + "_music", b, {}); mUrl = URL.createObjectURL(b); } catch (e) { setErr("Music: " + safeMsg(e) + ". Using the library track instead."); mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url); } }
-      else if (musicMode === "library") mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url);
+      else if (musicMode === "library" || musicMode === "pick") mUrl = await libraryMusic((MOODS.find(m => m.id === mood) || MOODS[0]).url);
       setMusicUrl(mUrl); setPct(24);
 
       // 3b — match your images to scenes and plan free stock for the rest
@@ -1620,7 +1622,16 @@ export default function Studio() {
         <textarea className="ta op" value={onePrompt} onChange={e => setOnePrompt(fixEnc(e.target.value))} placeholder={simple ? "Enter your idea, then press MAKE MY MOVIE. A few sentences is enough. The script, settings, cast and voices are created from your idea. Your own pictures, clips and voices are optional and can be added afterwards.\n\nOr enter a full prompt, script and voices:\n\nPROMPT: describe your film: story, look, camera, light, weather, sound, length and clip length (e.g. 60 min, 60 seconds per clip).\nSCRIPT: every spoken line with the speaker in [BRACKETS].\nVOICES: who uses which voice, e.g. DOXY'S VOICE: Santa, Max.\n\nThe settings fill themselves in from your words." : "Title: Santa's List: The Book of Names\nLength: 60 min\n[SANTA] Ho ho ho!\n[LILY] I made a list!\nEverything else (directions, description, voices) goes on its own lines."} />
         {simple && <div className="row" style={{ marginTop: 10, gap: 8, alignItems: "center" }}>
           <label htmlFor="mfs-files" className="b" style={{ display: "inline-block", cursor: "pointer" }}>UPLOAD IMAGES, CLIPS, VOICES &amp; FILES{(photos.length + clips.length + charRecs.length) ? " (" + (photos.length + clips.length + charRecs.length) + ")" : ""}</label>
-          {fileBtn("mfs-song-one", "audio/*,.mp3,.m4a,.wav", f => { setMySong({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setMusicMode("mine"); }, mySong ? "MUSIC \u2713 " + mySong.name : "UPLOAD MUSIC")}
+          <button className={"c" + (musicOpen ? " on" : "")} onClick={() => setMusicOpen(v => !v)}>{musicMode === "mine" && mySong ? "MUSIC \u2713 " + mySong.name : musicMode === "pick" ? "MUSIC \u2713 " + (MOODS.find(m => m.id === mood) || MOODS[0]).label : musicMode === "make" ? "MUSIC \u2713 Made for your film" : "CHOOSE MUSIC"}</button>
+        </div>}
+        {simple && musicOpen && <div style={{ marginTop: 10 }}>
+          <input className="in" type="search" placeholder="Search music" value={musicFind} onChange={e => setMusicFind(e.target.value)} />
+          {"made for your film christmas".includes(musicFind.trim().toLowerCase()) && <div className="row" style={{ marginTop: 8, alignItems: "center" }}><button className={"c" + (musicMode === "make" ? " on" : "")} onClick={() => { setMusicMode("make"); setMusicOpen(false); }}>Made for your film (may use credit)</button></div>}
+          {MOODS.filter(m => m.label.toLowerCase().includes(musicFind.trim().toLowerCase())).map(m => <div key={m.id} className="row" style={{ marginTop: 8, alignItems: "center", gap: 8 }}>
+            <button className={"c" + (musicMode === "pick" && mood === m.id ? " on" : "")} style={{ minWidth: 170 }} onClick={() => { setMood(m.id); setMusicMode("pick"); setMusicOpen(false); }}>{m.label}</button>
+            <audio controls preload="none" src={m.url} style={{ height: 32, flex: 1, minWidth: 180 }} onPlay={e => document.querySelectorAll("audio").forEach(a => { if (a !== e.currentTarget) a.pause(); })} />
+          </div>)}
+          <div className="row" style={{ marginTop: 10 }}>{fileBtn("mfs-song-one", "audio/*,.mp3,.m4a,.wav", f => { setMySong({ name: f.name, blob: f, url: URL.createObjectURL(f) }); setMusicMode("mine"); setMusicOpen(false); }, "UPLOAD MY OWN MUSIC")}</div>
         </div>}
         {simple && addMsg && !showFiles && <div className="msg">{addMsg}</div>}
         <button className="go" style={{ marginTop: 10, display: simple ? "none" : undefined }} onClick={() => { const n = splitPrompt(); if (n) setAutoMake(true); else designFromIdea(); }}>SPLIT AND MAKE MY MOVIE</button>
